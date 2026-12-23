@@ -173,6 +173,112 @@
     }
 
     /***********************************/
+    /*********** Tap version ***********/
+
+    // Lighter version for touch screens and small windows: a few small images,
+    // reused over and over, so phones don't run out of memory.
+    class TouchDebris {
+        constructor(sources) {
+            this.sources = sources;
+            this.nextSource = 0;
+            this.zIndexVal = 1;
+            this.last = null;
+            this.moved = false;
+
+            this.stage = document.createElement('div');
+            this.stage.className = 'debris-stage';
+            this.stage.setAttribute('aria-hidden', 'true');
+            body.appendChild(this.stage);
+
+            // the reusable image slots
+            this.slots = Array.from({length: 14}, () => {
+                const el = document.createElement('img');
+                el.alt = '';
+                this.stage.appendChild(el);
+                const slot = {el: el, busy: false, started: 0};
+                this.loadNext(slot);
+                return slot;
+            });
+
+            this.initEvents();
+        }
+        // give a slot the next picture in line
+        loadNext(slot) {
+            slot.el.src = this.sources[this.nextSource];
+            this.nextSource = (this.nextSource + 1) % this.sources.length;
+        }
+        // a free slot if there is one, otherwise the one that has been out the longest
+        getSlot() {
+            const ready = this.slots.filter(slot => slot.el.complete && slot.el.naturalWidth);
+            return ready.find(slot => !slot.busy) || ready.sort((a, b) => a.started - b.started)[0];
+        }
+        // show an image at x, y, let it drift by driftX, driftY, then drop it off the screen
+        drop(x, y, driftX = 0, driftY = 0) {
+            const slot = this.getSlot();
+            if ( !slot ) return;
+            const el = slot.el;
+            const left = x - el.offsetWidth/2;
+            const top = y - el.offsetHeight/2;
+            TweenMax.killTweensOf(el);
+            slot.busy = true;
+            slot.started = performance.now();
+
+            new TimelineMax()
+            .set(el, {opacity: 1, zIndex: this.zIndexVal++, x: left, y: top}, 0)
+            .to(el, 1.2, {ease: Expo.easeOut, x: left + driftX, y: top + driftY}, 0)
+            .to(el, 1, {ease: Power1.easeOut, opacity: 0}, 0.7)
+            .to(el, 1, {
+                ease: Quint.easeInOut,
+                y: `+=${window.innerHeight + el.offsetHeight/2}`,
+                onComplete: () => {
+                    slot.busy = false;
+                    this.loadNext(slot);
+                }
+            }, 0.7);
+        }
+        // scatter a handful of images around a tap
+        burst(x, y) {
+            const total = 6;
+            const spread = Math.min(window.innerWidth * 0.25, 160);
+            for (let i = 0; i < total; i++) {
+                const angle = (i + Math.random() * 0.6) / total * Math.PI * 2;
+                setTimeout(() => this.drop(x, y, Math.cos(angle) * spread, Math.sin(angle) * spread), i * 40);
+            }
+        }
+        // leave an image every 50px behind a mouse (small desktop windows only)
+        trail(x, y) {
+            if ( !this.last ) this.last = {x: x, y: y};
+            if ( MathUtils.distance(x, y, this.last.x, this.last.y) < 50 ) return;
+            this.last = {x: x, y: y};
+            this.drop(x, y);
+        }
+        initEvents() {
+            const onLink = ev => ev.target.closest && ev.target.closest('a');
+            let lastTouch = 0;
+
+            // touch: only a tap sets it off, a drag just scrolls the page
+            window.addEventListener('touchstart', ev => {
+                this.moved = ev.touches.length > 1;
+                this.start = {x: ev.touches[0].clientX, y: ev.touches[0].clientY};
+            }, {passive: true});
+            window.addEventListener('touchmove', ev => {
+                if ( ev.touches.length > 1 ) return;
+                const {clientX, clientY} = ev.touches[0];
+                if ( MathUtils.distance(clientX, clientY, this.start.x, this.start.y) > 10 ) this.moved = true;
+            }, {passive: true});
+            window.addEventListener('touchend', ev => {
+                lastTouch = performance.now();
+                if ( !this.moved && !onLink(ev) ) this.burst(this.start.x, this.start.y);
+            }, {passive: true});
+
+            // small windows used with a mouse (ignoring the mouse events phones send after a tap)
+            const isMouse = () => !lastTouch || performance.now() - lastTouch > 1000;
+            window.addEventListener('mousemove', ev => { if ( isMouse() ) this.trail(ev.clientX, ev.clientY); });
+            window.addEventListener('click', ev => { if ( isMouse() && !onLink(ev) ) this.burst(ev.clientX, ev.clientY); });
+        }
+    }
+
+    /***********************************/
     /********** Preload stuff **********/
 
     // Preload images
@@ -182,10 +288,21 @@
         });
     };
     
-    // And then..
-    preloadImages().then(() => {
-        // Remove the loader
-        document.body.classList.remove('loading');
-        new ImageTrail();
-    });
+    const trailImages = [...document.querySelectorAll('.content__img')];
+
+    if ( document.documentElement.classList.contains('debris-light') ) {
+        // GIFs are the heaviest files, so this version skips them
+        const sources = trailImages.map(img => img.dataset.src).filter(src => !src.endsWith('.gif'));
+        document.querySelector('.content').remove();
+        new TouchDebris(sources);
+    }
+    else {
+        trailImages.forEach(img => img.src = img.dataset.src);
+        // And then..
+        preloadImages().then(() => {
+            // Remove the loader
+            document.body.classList.remove('loading');
+            new ImageTrail();
+        });
+    }
 }

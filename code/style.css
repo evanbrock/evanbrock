@@ -261,13 +261,6 @@ footer a:hover img {
   height: 100%;
 }
 
-.underconstuction {
-  margin: 0 auto;
-  width: 100%;
-  position: absolute;
-  left: 0;
-}
-
 /* INDEX CODE */
 
 .name {
@@ -344,6 +337,7 @@ h4 {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
+  font-synthesis: none; /* the font file is already bold; stops uneven outlines */
   font-size: clamp(28px, 5.5vw, 79px);
   line-height: 1.1;
   text-wrap: balance;
@@ -481,6 +475,40 @@ h4 {
 	filter: var(--filter-img);
 }
 
+/* Tap version for touch screens and small windows */
+.debris-stage {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.debris-stage img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38vw;
+  max-width: 220px;
+  opacity: 0;
+}
+
+.debris-tap {
+  display: none;
+}
+
+@media (hover: none) {
+  .debris-hover {
+    display: none;
+  }
+
+  .debris-tap {
+    display: inline;
+  }
+}
+
 @keyframes loaderAnim {
 	to {
 		opacity: 1;
@@ -505,6 +533,7 @@ h4 {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
+  font-synthesis: none; /* the font file is already bold; stops uneven outlines */
   font-size: 79px;
   line-height: 110px;
   text-align: center;
@@ -616,6 +645,7 @@ h4 {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
+  font-synthesis: none; /* the font file is already bold; stops uneven outlines */
   font-size: clamp(28px, 5.5vw, 79px);
   line-height: 1.1;
   padding: 11.5px 0;

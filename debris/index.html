@@ -30,20 +30,17 @@
 		<script src="../code/lottie.js"></script>
 		<script src="../code/jquery-3.5.1.min.js"></script>
 		<script src="../code/script.js"></script>
+		<script>
+			// Touch screens and small windows get the lighter tap version (see debris.js)
+			if (window.matchMedia('(hover: none), (max-width: 700px)').matches) {
+				document.documentElement.classList.add('debris-light');
+			}
+		</script>
 		<style>
-			body {
+			html:not(.debris-light) body {
 				overflow-y: hidden;
 			}
 		</style>
-		<script>
-
-			$( document ).ready(function() {
-				if($(window).width()<=700){
-					$('.content').remove();
-				}    
-			});
-
-		</script>
 	</head>
 	<body>
 		<header id="top">
@@ -78,72 +75,68 @@
 		</div>
 		
 		<div class="content">
-				<img class="content__img" src="img/1.jpg" alt="Some image" />
-				<img class="content__img" src="img/2.jpg" alt="Some image" />
-				<img class="content__img" src="img/3.jpg" alt="Some image" />
-				<img class="content__img" src="img/4.jpg" alt="Some image" />
-				<img class="content__img" src="img/5.jpg" alt="Some image" />
-				<img class="content__img" src="img/6.jpg" alt="Some image" />
-				<img class="content__img" src="img/7.jpg" alt="Some image" />
-				<img class="content__img" src="img/9.gif" alt="Some image" />
-				<img class="content__img" src="img/10.jpg" alt="Some image" />
-				<img class="content__img" src="img/11.jpg" alt="Some image" />
-				<img class="content__img" src="img/12.gif" alt="Some image" />
-				<img class="content__img" src="img/14.png" alt="Some image" />
-				<img class="content__img" src="img/15.jpg" alt="Some image" />
-				<img class="content__img" src="img/16.jpg" alt="Some image" />
-				<img class="content__img" src="img/17.jpg" alt="Some image" />
-				<img class="content__img" src="img/19.png" alt="Some image" />
-				<img class="content__img" src="img/20.jpg" alt="Some image" />
-				<img class="content__img" src="img/21.jpg" alt="Some image" />
-				<img class="content__img" src="img/24.png" alt="Some image" />
-				<img class="content__img" src="img/25.jpg" alt="Some image" />
-				<img class="content__img" src="img/28.jpg" alt="Some image" />
-				<img class="content__img" src="img/29.jpg" alt="Some image" />
-				<img class="content__img" src="img/30.png" alt="Some image" />
-				<img class="content__img" src="img/31.jpg" alt="Some image" />
-				<img class="content__img" src="img/32.jpg" alt="Some image" />
-				<img class="content__img" src="img/33.jpg" alt="Some image" />
-				<img class="content__img" src="img/36.gif" alt="Some image" />
-				<img class="content__img" src="img/37.jpg" alt="Some image" />
-				<img class="content__img" src="img/38.jpg" alt="Some image" />
-				<img class="content__img" src="img/40.jpg" alt="Some image" />
-				<img class="content__img" src="img/41.jpg" alt="Some image" />
-				<img class="content__img" src="img/42.png" alt="Some image" />
-				<img class="content__img" src="img/44.gif" alt="Some image" />
-				<img class="content__img" src="img/45.jpg" alt="Some image" />
-				<img class="content__img" src="img/46.jpg" alt="Some image" />
-				<img class="content__img" src="img/47.jpg" alt="Some image" />
-				<img class="content__img" src="img/48.jpg" alt="Some image" />
-				<img class="content__img" src="img/49.jpg" alt="Some image" />
-				<img class="content__img" src="img/51.jpg" alt="Some image" />
-				<img class="content__img" src="img/52.jpg" alt="Some image" />
-				<img class="content__img" src="img/53.jpg" alt="Some image" />
-				<img class="content__img" src="img/54.jpg" alt="Some image" />
-				<img class="content__img" src="img/55.jpg" alt="Some image" />
-				<img class="content__img" src="img/56.jpg" alt="Some image" />
-				<img class="content__img" src="img/57.jpg" alt="Some image" />
-				<img class="content__img" src="img/58.jpg" alt="Some image" />
-				<img class="content__img" src="img/60.jpg" alt="Some image" />
-				<img class="content__img" src="img/61.gif" alt="Some image" />
-				<img class="content__img" src="img/62.gif" alt="Some image" />
-				<img class="content__img" src="img/63.jpg" alt="Some image" />
-				<img class="content__img" src="img/64.gif" alt="Some image" />
-				<img class="content__img" src="img/65.jpg" alt="Some image" />
-				<img class="content__img" src="img/66.jpg" alt="Some image" />
-				<img class="content__img" src="img/68.gif" alt="Some image" />
-				<img class="content__img" src="img/69.jpg" alt="Some image" />
-				<img class="content__img" src="img/70.jpg" alt="Some image" />
-				<img class="content__img" src="img/71.gif" alt="Some image" />
-				<img class="content__img" src="img/72.jpg" alt="Some image" />
-				<img class="content__img" src="img/74.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/1.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/2.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/3.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/4.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/5.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/6.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/7.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/9.gif" alt="Some image" />
+				<img class="content__img" data-src="img/10.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/11.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/12.gif" alt="Some image" />
+				<img class="content__img" data-src="img/14.png" alt="Some image" />
+				<img class="content__img" data-src="img/15.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/16.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/17.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/19.png" alt="Some image" />
+				<img class="content__img" data-src="img/20.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/21.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/24.png" alt="Some image" />
+				<img class="content__img" data-src="img/25.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/28.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/29.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/30.png" alt="Some image" />
+				<img class="content__img" data-src="img/31.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/32.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/33.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/36.gif" alt="Some image" />
+				<img class="content__img" data-src="img/37.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/38.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/40.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/41.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/42.png" alt="Some image" />
+				<img class="content__img" data-src="img/44.gif" alt="Some image" />
+				<img class="content__img" data-src="img/45.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/46.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/47.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/48.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/49.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/51.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/52.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/53.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/54.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/55.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/56.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/57.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/58.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/60.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/61.gif" alt="Some image" />
+				<img class="content__img" data-src="img/62.gif" alt="Some image" />
+				<img class="content__img" data-src="img/63.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/64.gif" alt="Some image" />
+				<img class="content__img" data-src="img/65.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/66.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/68.gif" alt="Some image" />
+				<img class="content__img" data-src="img/69.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/70.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/71.gif" alt="Some image" />
+				<img class="content__img" data-src="img/72.jpg" alt="Some image" />
+				<img class="content__img" data-src="img/74.jpg" alt="Some image" />
 		</div>
 
 		<div class="project-wrapper">
-		
-		<div class="underconstuction">
-		  <img src="../images/underconstruction.svg">
-		</div>
 		
 		<div class="debris">
 			<p>
@@ -152,7 +145,7 @@
 		    Enjoy, there’s plenty more where this came from...
 		  </p>
 			<ul>
-		    <li>Hover here to unleash piles and piles of assorted debris.</li>
+		    <li><span class="debris-hover">Hover</span><span class="debris-tap">Tap</span> here to unleash piles and piles of assorted debris.</li>
 		  </ul>
 		</div>
 
