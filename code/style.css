@@ -165,6 +165,7 @@ blockquote {
 
 .logo {
   position: fixed;
+  z-index: 1000; /* always on top, including videos */
   top: 53px;
   left: 80px;
 }
@@ -196,6 +197,7 @@ nav li {
 
 .moon {
   position: fixed;
+  z-index: 1000; /* always on top, including videos */
   top: 50px;
   right: 80px;
 }
@@ -456,13 +458,15 @@ h4 {
 
 /* ASSORTED DEBRIS CODE */
 
+/* Fixed to the window so falling images never make the page longer */
 .content {
-  height: 0px;
-	position: relative;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-  isolation: isolate;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .content__img {

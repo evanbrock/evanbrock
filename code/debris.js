@@ -27,21 +27,8 @@
     // and recalculate on resize
     window.addEventListener('resize', calcWinsize);
 
-    // get the mouse position
-    const getMousePos = (ev) => {
-        let posx = 0;
-        let posy = 0;
-        if (!ev) ev = window.event;
-        if (ev.pageX || ev.pageY) {
-            posx = ev.pageX;
-            posy = ev.pageY;
-        }
-        else if (ev.clientX || ev.clientY) 	{
-            posx = ev.clientX + body.scrollLeft + docEl.scrollLeft;
-            posy = ev.clientY + body.scrollTop + docEl.scrollTop;
-        }
-        return {x: posx, y: posy};
-    }
+    // get the mouse position in the window
+    const getMousePos = ev => ({x: ev.clientX, y: ev.clientY});
 
     // mousePos: current mouse position
     // cacheMousePos: previous mouse position
