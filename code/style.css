@@ -590,6 +590,11 @@ h4 {
   padding-bottom: 80px;
 }
 
+/* Awards + Selected Clients line up with the edges of the Experience list */
+.experience .row {
+  justify-content: space-between;
+}
+
 .resume {
   display: flex;
   justify-content: space-between;
