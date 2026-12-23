@@ -403,6 +403,14 @@ h4 {
   margin: 0 auto;
 }
 
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 80px;
+  width: 100%;
+  max-width: 1200px;
+}
+
 .project {
   margin-bottom: 80px;
 }
@@ -788,6 +796,10 @@ h4 {
   .more {
     padding-top: 50px;
   }
+
+  .work-grid {
+    column-gap: 60px;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -868,6 +880,10 @@ h4 {
   .more {
     padding-right: 0px;
     padding-left: 0px;
+  }
+
+  .work-grid {
+    column-gap: 40px;
   }
 }
 
@@ -960,6 +976,15 @@ h4 {
 
   .project {
     margin-bottom: 40px;
+  }
+
+  .work-grid {
+    column-gap: 20px;
+  }
+
+  /* Shrinks slightly when needed so the longest title stays on one line */
+  .project h4 {
+    font-size: min(24px, calc((100vw - 100px) / 24.2));
   }
 }
 
@@ -1065,12 +1090,16 @@ h4 {
     padding-left: 0px;
   }
   
-  .archive .column-left {
-    padding-bottom: 0px;
-  }
-
   .experience h4 {
     padding-bottom: 30px;
+  }
+
+  .work-grid {
+    grid-template-columns: minmax(0, 600px);
+  }
+
+  .project h4 {
+    font-size: min(24px, calc((100vw - 55px) / 12));
   }
 }
 
