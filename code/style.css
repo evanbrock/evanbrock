@@ -330,12 +330,23 @@ h4 {
   padding-bottom: 80px;
 }
 
+/* Project titles: tight lines within a title, a fixed gap between titles */
+.work-list li {
+  line-height: 0;
+}
+
+.work-list li + li {
+  margin-top: 23px;
+}
+
 .work-list li a {
+  display: inline-block;
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
-  font-size: 79px;
-  line-height: 110px;
+  font-size: clamp(28px, 5.5vw, 79px);
+  line-height: 1.1;
+  text-wrap: balance;
   text-align: center;
   text-transform: uppercase;
   color: rgba(22, 21, 21, 0);
@@ -680,12 +691,6 @@ h4 {
 /* MEDIA QUERIES */
 
 @media (max-width: 1290px) {
-  .work-list li a {
-    font-size: 72px;
-    line-height: 100px;
-    letter-spacing: 3px
-  }
-
   .debris li {
     font-size: 72px;
     line-height: 100px;
@@ -740,11 +745,6 @@ h4 {
   h3 {
     font-size: 42px;
     line-height: 56px;
-  }
-
-  .work-list li a {
-    font-size: 64px;
-    line-height: 88px;
   }
 
   .debris li {
@@ -802,11 +802,6 @@ h4 {
   h3 {
     font-size: 36px;
     line-height: 44px;
-  }
-
-  .work-list li a {
-    font-size: 48px;
-    line-height: 70px;
   }
 
   .debris li {
@@ -932,8 +927,6 @@ h4 {
   }
 
   .work-list li a {
-    font-size: 32px;
-    line-height: 48px;
     -webkit-text-stroke: .75px #ecece8;
   }
 
@@ -1026,9 +1019,7 @@ h4 {
   }
 
   .work-list li a {
-    font-size: 24px;
-    line-height: 36px;
-    -webkit-text-stroke: .75px #ecece8;
+    letter-spacing: .03em;
   }
 
   .debris li {
