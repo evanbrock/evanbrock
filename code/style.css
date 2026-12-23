@@ -603,16 +603,23 @@ h4 {
   text-align: center;
 }
 
+/* Matches the homepage project titles */
 .project-title li {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
-  font-size: 79px;
-  line-height: 110px;
+  font-size: clamp(28px, 5.5vw, 79px);
+  line-height: 1.1;
+  padding: 11.5px 0;
+  text-wrap: balance;
   text-align: center;
   text-transform: uppercase;
   color: #161515;
   -webkit-text-stroke: 1px #ecece8;
+}
+
+.project-title h4 {
+  text-wrap: balance;
 }
 
 .project-details {
@@ -697,12 +704,6 @@ h4 {
     letter-spacing: 3px
   }
 
-  .project-title li {
-    font-size: 72px;
-    line-height: 100px;
-    letter-spacing: 3px
-  }
-
   .work {
     width: 80%;
   }
@@ -748,11 +749,6 @@ h4 {
   }
 
   .debris li {
-    font-size: 64px;
-    line-height: 88px;
-  }
-
-  .project-title li {
     font-size: 64px;
     line-height: 88px;
   }
@@ -805,11 +801,6 @@ h4 {
   }
 
   .debris li {
-    font-size: 48px;
-    line-height: 70px;
-  }
-
-  .project-title li {
     font-size: 48px;
     line-height: 70px;
   }
@@ -937,8 +928,6 @@ h4 {
   }
 
   .project-title li {
-    font-size: 32px;
-    line-height: 48px;
     -webkit-text-stroke: .75px #ecece8;
   }
 
@@ -1029,9 +1018,7 @@ h4 {
   }
 
   .project-title li {
-    font-size: 24px;
-    line-height: 36px;
-    -webkit-text-stroke: .75px #ecece8;
+    letter-spacing: .03em;
   }
 
   .details {
