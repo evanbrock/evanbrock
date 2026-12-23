@@ -60,6 +60,7 @@ document.addEventListener("mousemove", function(event) {
   const y = event.pageY
 
   const target = document.querySelector(".hero")
+  if (!target) return
   const targetCoords = target.getBoundingClientRect()
 
   const targetX = targetCoords.left + (target.offsetWidth / 2)
@@ -73,4 +74,10 @@ document.addEventListener("mousemove", function(event) {
 
   target.style.transform = "rotateX(" + cappedAngleX + "deg) rotateY(" + cappedAngleY + "deg)"
 
+})
+
+/* CURRENT YEAR (footer + Selected Work heading) */
+
+$(document).ready(function(){
+  $(".year").text(new Date().getFullYear())
 })
