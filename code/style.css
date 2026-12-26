@@ -100,6 +100,43 @@ input, textarea, select {
        url('../fonts/monumentextended-bold.woff') format('woff');
 }
 
+/* LIGHT + DARK (the moon switches between them, see script.js) */
+
+:root {
+  --background: #161515;
+  --ink: #ecece8;
+}
+
+:root.light {
+  --background: #ecece8;
+  --ink: #161515;
+}
+
+/* The logo, moon, name and other line art are drawn in off-white; this turns them black */
+.light img[src$=".svg"],
+.light #anim-logo svg,
+.light #anim-scroll svg,
+.light footer > svg {
+  filter: brightness(0.092);
+}
+
+/* The page fades between the two as one picture, so nothing changes color early or late */
+.switching,
+.switching * {
+  transition: none !important;
+}
+
+.moon button {
+  display: inline-block;
+  vertical-align: bottom;
+  line-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 /* OVERALL STYLES */
 
 body, html {
@@ -108,8 +145,8 @@ body, html {
 }
 
 body {
-  background-color: #161515;
-  color: #ecece8;
+  background-color: var(--background);
+  color: var(--ink);
   font-family: neuemontreal-regular;
   font-style: normal;
   font-weight: normal;
@@ -128,7 +165,7 @@ header {
 }
 
 a {
-  color: #ecece8;
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -138,7 +175,7 @@ a:hover img {
 
 .cool-link {
   display: inline-block;
-  color:  #ecece8;
+  color:  var(--ink);
   text-decoration: none;
 }
 
@@ -147,7 +184,7 @@ a:hover img {
   display: block;
   width: 0;
   height: 1px;
-  background:  #ecece8;
+  background:  var(--ink);
   transition: width .3s;
 }
 
@@ -192,7 +229,7 @@ nav li {
 
 .selected {
   display: inline-block;
-  border-bottom: 1px solid #ecece8;
+  border-bottom: 1px solid var(--ink);
 }
 
 .moon {
@@ -345,13 +382,13 @@ h4 {
   text-wrap: balance;
   text-align: center;
   text-transform: uppercase;
-  color: rgba(22, 21, 21, 0);
-  -webkit-text-stroke: 1px rgba(236, 236, 232, 1);
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ink);
   transition: color 1.0s ease;
 }
 
 .work-list li a:hover {
-  color: #ecece8;
+  color: var(--ink);
   border-bottom: none;
   transition: color 0s ease;
 }
@@ -542,8 +579,8 @@ h4 {
   line-height: 110px;
   text-align: center;
   text-transform: uppercase;
-  color: #161515;
-  -webkit-text-stroke: 1px #ecece8;
+  color: var(--background);
+  -webkit-text-stroke: 1px var(--ink);
 }
 
 /* INFO CODE */
@@ -661,8 +698,8 @@ h4 {
   text-wrap: balance;
   text-align: center;
   text-transform: uppercase;
-  color: #161515;
-  -webkit-text-stroke: 1px #ecece8;
+  color: var(--background);
+  -webkit-text-stroke: 1px var(--ink);
 }
 
 .project-title h4 {
@@ -718,28 +755,28 @@ h4 {
   display: block;
   padding: 40px 40px;
   box-sizing: border-box;
-  border: 1px solid #ecece8;
+  border: 1px solid var(--ink);
   transition: all 0.3s ease;
 }
 
 .prev:hover {
   padding: 30px 30px 30px 31px;
   box-sizing: border-box;
-  border: 10px solid #ecece8;
+  border: 10px solid var(--ink);
 }
 
 .next {
   display: block;
   padding: 40px 40px;
   box-sizing: border-box;
-  border: 1px solid #ecece8;
+  border: 1px solid var(--ink);
   transition: all 0.3s ease;
 }
 
 .next:hover {
   padding: 30px 31px 30px 30px;
   box-sizing: border-box;
-  border: 10px solid #ecece8;
+  border: 10px solid var(--ink);
 }
 
 /* MEDIA QUERIES */
@@ -973,17 +1010,17 @@ h4 {
   }
 
   .work-list li a {
-    -webkit-text-stroke: .75px #ecece8;
+    -webkit-text-stroke: .75px var(--ink);
   }
 
   .debris li {
     font-size: 32px;
     line-height: 48px;
-    -webkit-text-stroke: .75px #ecece8;
+    -webkit-text-stroke: .75px var(--ink);
   }
 
   .project-title li {
-    -webkit-text-stroke: .75px #ecece8;
+    -webkit-text-stroke: .75px var(--ink);
   }
 
   .details {
@@ -1078,7 +1115,7 @@ h4 {
   .debris li {
     font-size: 24px;
     line-height: 36px;
-    -webkit-text-stroke: .75px #ecece8;
+    -webkit-text-stroke: .75px var(--ink);
   }
 
   .project-title li {

@@ -1,3 +1,50 @@
+/* LIGHT + DARK */
+
+// Dark unless this visitor has switched to light before. Runs before the page draws, so there's no flash.
+const root = document.documentElement
+const savedMode = () => {
+  try { return localStorage.getItem("mode") } catch (error) { return null }
+}
+root.classList.toggle("light", savedMode() === "light")
+
+// The moon is the switch
+document.addEventListener("DOMContentLoaded", function(){
+
+  const moon = document.querySelector(".moon a")
+  if (!moon) return
+
+  const button = document.createElement("button")
+  button.type = "button"
+  button.append(...moon.childNodes)
+  const image = button.querySelector("img")
+  if (image) image.alt = ""
+  moon.replaceWith(button)
+
+  const setMode = light => {
+    root.classList.toggle("light", light)
+    button.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode")
+  }
+  setMode(root.classList.contains("light"))
+
+  button.addEventListener("click", function(){
+    const light = !root.classList.contains("light")
+    try { localStorage.setItem("mode", light ? "light" : "dark") } catch (error) {}
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reduceMotion || !document.startViewTransition) return setMode(light)
+
+    root.classList.add("switching")
+    const fade = document.startViewTransition(() => setMode(light))
+    fade.ready.catch(() => {})
+    fade.finished.catch(() => {}).then(() => root.classList.remove("switching"))
+  })
+
+  // Keep up when going Back to a page, or switching in another tab
+  const catchUp = () => setMode(savedMode() === "light")
+  window.addEventListener("pageshow", event => { if (event.persisted) catchUp() })
+  window.addEventListener("storage", event => { if (event.key === "mode") catchUp() })
+})
+
 /* SCROLL TO TOP */
 
 $(document).ready(function(){
