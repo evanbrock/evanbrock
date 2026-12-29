@@ -99,28 +99,75 @@ jQuery(function( $ ) {
 
 /* HERO HOVER STATE */
 
-
-
-document.addEventListener("mousemove", function(event) {
-
-  const x = event.pageX
-  const y = event.pageY
-
+// The name leans toward the mouse, easing flat as it scrolls out of view and back into the lean as it returns.
+// Phones have no mouse to follow, so the name stays still there.
+$(document).ready(function(){
   const target = document.querySelector(".hero")
-  if (!target) return
-  const targetCoords = target.getBoundingClientRect()
+  if (!target || !window.matchMedia("(any-hover: hover)").matches) return
+  const section = target.parentElement
 
-  const targetX = targetCoords.left + (target.offsetWidth / 2)
-  const targetY = targetCoords.top + (target.offsetHeight / 2)
+  const follow = 0.09  // seconds; higher is softer
+  const settle = 0.17
 
-  const angleX = (targetY - y) / 25
-  const angleY = (targetX - x) / 25
+  let angleX = 0, angleY = 0  // where the name is now
+  let goalX = 0, goalY = 0    // where it's heading
+  let ease = settle, lastTime = null, mouseX = null, mouseY = null
 
-  const cappedAngleX = Math.max(angleX, -45)
-  const cappedAngleY = Math.max(angleY)
+  const step = time => {
+    const amount = 1 - Math.exp(-Math.min((time - lastTime) / 1000, 0.05) / ease)
+    lastTime = time
+    angleX += (goalX - angleX) * amount
+    angleY += (goalY - angleY) * amount
 
-  target.style.transform = "rotateX(" + cappedAngleX + "deg) rotateY(" + cappedAngleY + "deg)"
+    if (Math.abs(goalX - angleX) + Math.abs(goalY - angleY) < 0.02) {
+      angleX = goalX
+      angleY = goalY
+      lastTime = null
+    }
+    target.style.transform = angleX || angleY ? "rotateX(" + angleX + "deg) rotateY(" + angleY + "deg)" : ""
+    if (lastTime !== null) requestAnimationFrame(step)
+  }
 
+  const leanTo = (x, y, speed) => {
+    goalX = x
+    goalY = y
+    ease = speed
+    if (lastTime === null && (goalX !== angleX || goalY !== angleY)) {
+      lastTime = performance.now()
+      requestAnimationFrame(step)
+    }
+  }
+
+  const update = speed => {
+    if (mouseX === null) return leanTo(0, 0, settle)
+
+    const box = section.getBoundingClientRect()
+    const centerX = box.left + box.width / 2
+    const centerY = box.top + parseFloat(getComputedStyle(section).paddingTop) + target.offsetHeight / 2
+
+    // 1 at the top of the page, down to 0 once the name has scrolled out of view
+    const scrolled = Math.max(window.scrollY, 0)
+    const bottom = centerY + target.offsetHeight / 2
+    const inView = Math.min(Math.max(bottom / (bottom + scrolled), 0), 1)
+    const strength = inView * inView * (3 - 2 * inView)
+
+    leanTo(Math.max((centerY - mouseY) / 25, -45) * strength, (centerX - mouseX) / 25 * strength, speed)
+  }
+
+  const forgetMouse = () => {
+    mouseX = mouseY = null
+    update(settle)
+  }
+
+  document.addEventListener("mousemove", function(event) {
+    mouseX = event.clientX
+    mouseY = event.clientY
+    update(follow)
+  })
+
+  window.addEventListener("scroll", () => update(settle), {passive: true})
+  root.addEventListener("mouseleave", forgetMouse)
+  window.addEventListener("pagehide", forgetMouse)
 })
 
 /* SCROLL GRAPHIC (homepage) */
