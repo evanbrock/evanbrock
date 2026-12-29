@@ -123,6 +123,31 @@ document.addEventListener("mousemove", function(event) {
 
 })
 
+/* SCROLL GRAPHIC (homepage) */
+
+// Fades out once someone starts scrolling, and draws itself again back at the very top
+$(document).ready(function(){
+  const graphic = document.querySelector("#anim-scroll")
+  if (!graphic) return
+
+  const replay = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const animation = bodymovin.getRegisteredAnimations().find(item => item.wrapper === graphic)
+    if (animation) animation.goToAndPlay(0, true)
+  }
+
+  const update = () => {
+    const hidden = root.classList.contains("scrolled")
+    if (!hidden && window.scrollY > 20) root.classList.add("scrolled")
+    if (hidden && window.scrollY <= 1) {
+      replay()
+      root.classList.remove("scrolled")
+    }
+  }
+  window.addEventListener("scroll", update, {passive: true})
+  update()
+})
+
 /* CURRENT YEAR (footer + Selected Work heading) */
 
 $(document).ready(function(){
