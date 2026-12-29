@@ -7,6 +7,31 @@ const savedMode = () => {
 }
 root.classList.toggle("light", savedMode() === "light")
 
+/* REFRESHING PARTWAY DOWN THE HOMEPAGE */
+
+// Browsers draw the top of the page for a moment before jumping back to where you were.
+// This keeps the big name hidden until they have (see .restoring in style.css).
+const place = "scroll " + location.pathname
+const arrival = performance.getEntriesByType("navigation")[0]
+const returning = arrival && ["reload", "back_forward"].includes(arrival.type)
+let lastPlace = 0
+try { lastPlace = Number(sessionStorage.getItem(place)) } catch (error) {}
+
+if (returning && lastPlace > 20) {
+  root.classList.add("restoring")
+  const show = () => {
+    if (!root.classList.contains("restoring")) return
+    root.classList.remove("restoring")
+    window.dispatchEvent(new Event("scroll"))
+  }
+  window.addEventListener("scroll", () => { if (window.scrollY > 20) root.classList.remove("restoring") }, {passive: true})
+  window.addEventListener("load", () => setTimeout(show, 100))
+  setTimeout(show, 1000)
+}
+window.addEventListener("pagehide", () => {
+  try { sessionStorage.setItem(place, window.scrollY) } catch (error) {}
+})
+
 // The moon is the switch
 document.addEventListener("DOMContentLoaded", function(){
 
@@ -170,6 +195,181 @@ $(document).ready(function(){
   window.addEventListener("pagehide", forgetMouse)
 })
 
+/* ARRIVING (homepage) */
+
+// Everything below plays as you reach it, each time you arrive at the page. Anything already above you,
+// say after a refresh partway down, is simply there.
+const arriving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && "animate" in Element.prototype && "IntersectionObserver" in window
+root.classList.toggle("arriving", arriving)  // hides the list and footer before the page draws, see style.css
+
+// Each word sits behind its own invisible edge, which it rises from
+const wrap = (text, className) => {
+  const edge = document.createElement("span"), word = document.createElement("span")
+  edge.style.cssText = "display:inline-block;clip-path:inset(0 -.35em)"
+  word.style.cssText = "display:inline-block"
+  word.className = className
+  word.textContent = text
+  edge.append(word)
+  return edge
+}
+const rise = (word, delay) => [
+  word.animate([{transform: "translateY(102%)"}, {transform: "translateY(0)"}], {fill: "both", delay, duration: 950, easing: "cubic-bezier(.19,1,.22,1)"}),
+  word.animate([{opacity: 0}, {opacity: 1}], {fill: "both", delay, duration: 420, easing: "ease-out"})
+]
+
+// Calls play(element) as each one comes into view, in order, or show(element) for any already above you
+const watchFor = (elements, bottomEdge, play, show) => {
+  let waiting = []
+  const done = element => {
+    waiting = waiting.filter(other => other !== element)
+    observer.unobserve(element)
+  }
+  const observer = new IntersectionObserver(entries => {
+    entries
+      .filter(entry => entry.isIntersecting && waiting.includes(entry.target))
+      .sort((a, b) => elements.indexOf(a.target) - elements.indexOf(b.target))
+      .forEach(entry => { done(entry.target); play(entry.target) })
+  }, {rootMargin: `0px 0px -${bottomEdge}% 0px`, threshold: 0.3})
+  const checkAbove = () => {
+    if (!waiting.length || root.classList.contains("restoring")) return
+    waiting
+      .filter(element => { const box = element.getBoundingClientRect(); return box.bottom < box.height * 0.3 })
+      .forEach(element => { done(element); show(element) })
+  }
+  window.addEventListener("scroll", checkAbove, {passive: true})
+  return {
+    start: () => { waiting = [...elements]; checkAbove(); waiting.forEach(element => observer.observe(element)) },
+    stop: () => { waiting = []; observer.disconnect() }
+  }
+}
+
+/* INTRO TEXT (homepage) */
+
+// Rises into place word by word the first time it comes into view, each time you arrive at the page.
+// A plus or slash moves with the word before it. Afterwards the original text is put back untouched.
+const introWaits = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+root.classList.toggle("intro-waiting", introWaits)  // hides the text before the page draws, see style.css
+
+$(document).ready(function(){
+  const heading = document.querySelector(".info h3")
+  if (!introWaits || !heading || !heading.animate) return root.classList.remove("intro-waiting")
+
+  const gap = 38        // milliseconds between words
+  const original = heading.innerHTML
+  let running = [], started = false
+
+  const finish = () => {
+    running.forEach(animation => animation.cancel())
+    running = []
+    heading.innerHTML = original
+  }
+
+  const start = () => {
+    started = true
+    for (const node of [...heading.childNodes]) {
+      node.replaceWith(...node.textContent.split(/(\s+)/).map(part => part.trim() ? wrap(part, node.className || "") : part))
+    }
+    let beat = -1
+    for (const edge of heading.children) {
+      if (!/^[+/]$/.test(edge.textContent)) beat++
+      running.push(...rise(edge.firstChild, beat * gap))
+    }
+    root.classList.remove("intro-waiting")
+    Promise.all(running.map(animation => animation.finished)).then(finish, () => {})
+  }
+
+  // Starts once the text is in view and the scroll is settling, so it isn't over before anyone can see it.
+  // Once it's above them, it's simply there.
+  const check = (reach, speed) => {
+    if (started || root.classList.contains("restoring")) return
+    const box = heading.getBoundingClientRect(), height = window.innerHeight
+    if (box.bottom <= height * 0.2) {
+      started = true
+      return root.classList.remove("intro-waiting")
+    }
+    const inView = box.top < height * reach
+    if (inView && speed < 1.5) start()
+  }
+
+  let lastY = window.scrollY, lastTime = performance.now(), settled = null
+  window.addEventListener("scroll", () => {
+    if (started) return
+    const now = performance.now()
+    const speed = Math.abs(window.scrollY - lastY) / Math.max(now - lastTime, 1)  // pixels per millisecond
+    lastY = window.scrollY
+    lastTime = now
+    check(0.85, speed)
+    clearTimeout(settled)
+    settled = setTimeout(() => check(0.95, 0), 90)
+  }, {passive: true})
+
+  // Wait for the font, so the words don't change shape partway through
+  const font = document.fonts.load("48px monumentextended-regular")
+  const wait = new Promise(resolve => setTimeout(resolve, 1200))
+  Promise.race([font, wait]).then(() => check(1, 0), () => check(1, 0))
+
+  // Browsers can keep the page as you left it for the Back button, so get it ready to play again
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    if (started) finish()
+    started = false
+    root.classList.add("intro-waiting")
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) check(1, 0) })
+})
+
+/* SELECTED WORK (homepage) */
+
+// The heading rises into place, then the projects fade up one by one
+$(document).ready(function(){
+  const list = document.querySelector(".work-list")
+  if (!arriving || !document.querySelector(".hero") || !list) return
+
+  const gap = 110  // milliseconds between projects
+  const title = list.querySelector("h4"), titleHTML = title.innerHTML
+  const items = [...list.querySelectorAll("li")]
+  const inside = element => element === title ? title : element.querySelector("a")
+  let running = [], lastStart = -Infinity
+
+  const show = element => { inside(element).style.opacity = "" }
+
+  const play = element => {
+    show(element)
+    if (element === title) {
+      title.replaceChildren(...title.textContent.trim().split(/(\s+)/).map(part => part.trim() ? wrap(part, "") : part))
+      const words = [...title.children].flatMap((edge, i) => rise(edge.firstChild, i * 60))
+      running.push(...words)
+      Promise.all(words.map(animation => animation.finished)).then(() => { title.innerHTML = titleHTML }, () => {})
+      return
+    }
+    const now = performance.now()
+    lastStart = Math.max(now, lastStart + gap)
+    const fade = inside(element).animate(
+      [{opacity: 0, transform: "translateY(22px)"}, {opacity: 1, transform: "translateY(0)"}],
+      {fill: "both", delay: lastStart - now, duration: 1100, easing: "cubic-bezier(.22,1,.36,1)"}
+    )
+    running.push(fade)
+    fade.finished.then(() => fade.cancel(), () => {})
+  }
+
+  const hide = () => [title, ...items].forEach(element => { inside(element).style.opacity = 0 })
+  const arrivals = watchFor([title, ...items], 8, play, show)
+  hide()
+  arrivals.start()
+
+  // Play again when coming back with the Back button
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    arrivals.stop()
+    running.forEach(animation => animation.cancel())
+    running = []
+    lastStart = -Infinity
+    title.innerHTML = titleHTML
+    hide()
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) arrivals.start() })
+})
+
 /* SCROLL GRAPHIC (homepage) */
 
 // Fades out once someone starts scrolling, and draws itself again back at the very top
@@ -202,6 +402,8 @@ $(document).ready(function(){
 })
 
 /* INFINITY GRAPHIC (footer) */
+
+let infinityWaits = false  // true while the footer text is still arriving, see below
 
 // Fans out once when it scrolls into view, then flows left to right on hover (one position per tap)
 $(document).ready(function(){
@@ -300,13 +502,143 @@ $(document).ready(function(){
   draw()
   img.replaceWith(svg)
 
+  let ready = false, waiting = null
+  svg.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") { hovering = true; if (ready) start() } })
+  svg.addEventListener("pointerleave", () => { hovering = false })
+  svg.addEventListener("pointerup", event => { if (ready && event.pointerType !== "mouse") { stopAt = nextStop() + 1; start() } })
+
+  const begin = () => {
+    if (infinityWaits) return waiting = setTimeout(begin, 30)
+    ready = true
+    start()
+  }
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
     observer.disconnect()
-    start()
-    svg.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") { hovering = true; start() } })
-    svg.addEventListener("pointerleave", () => { hovering = false })
-    svg.addEventListener("pointerup", event => { if (event.pointerType !== "mouse") { stopAt = nextStop() + 1; start() } })
+    waiting = setTimeout(begin, 60)
   }, {threshold: 0.9})
   observer.observe(svg)
+
+  // Play again when coming back with the Back button
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    observer.disconnect()
+    clearTimeout(waiting)
+    cancelAnimationFrame(frame)
+    frame = lastTime = null
+    ready = hovering = false
+    intro = 0
+    rest()
+    draw()
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) observer.observe(svg) })
+})
+
+/* FOOTER (homepage) */
+
+// Each time you arrive at the page: each line draws and its text rises beneath it. Then the infinity graphic
+// and Back to top fade up together, and the infinity graphic fans out.
+$(document).ready(function(){
+  const section = document.querySelector(".details")
+  const bottom = document.querySelector("footer")
+  if (!arriving || !document.querySelector(".hero") || !section || !bottom) return root.classList.remove("arriving")
+
+  // Settings, in milliseconds
+  const columnGap = 90    // between columns, side by side
+  const stackedGap = 330  // between blocks, stacked on phones
+  const textDelay = 190   // from a line to its text
+  const rowGap = 65       // between rows of text
+  const glide = "cubic-bezier(.19,1,.22,1)"
+
+  const columns = [...section.querySelectorAll("p")]
+  const bottomRow = [...bottom.children].filter(el => el.matches("svg, img, a"))
+  const originals = columns.map(column => column.innerHTML)
+  let lastStart, textArrived, timer = null
+
+  const play = column => {
+    // Keeps the blocks in order, however fast someone scrolls
+    const before = columns[columns.indexOf(column) - 1]
+    const stacked = before && before.offsetTop !== column.offsetTop
+    const now = performance.now()
+    lastStart = Math.max(now, lastStart + (stacked ? stackedGap : columnGap))
+    const wait = lastStart - now
+
+    const rows = [[]]
+    for (const node of [...column.childNodes]) {
+      if (node.nodeName === "BR") rows.push([])
+      else rows[rows.length - 1].push(node)
+    }
+
+    const running = []
+    let count = 0
+    for (const nodes of rows) {
+      const text = nodes.map(node => node.textContent).join("").replace(/[\s\u200d]/g, "")
+      if (!text) continue
+
+      // Each row sits behind its own invisible edge, which it rises from
+      const edge = document.createElement("span"), row = document.createElement("span")
+      edge.style.display = row.style.display = "inline-block"
+      nodes[0].before(edge)
+      edge.append(row)
+      row.append(...nodes)
+
+      if (text === "\u2014") {
+        row.style.transformOrigin = "0 50%"
+        running.push(row.animate([{transform: "scaleX(0)"}, {transform: "scaleX(1)"}], {fill: "both", delay: wait, duration: 800, easing: glide}))
+      } else {
+        const timing = {fill: "both", delay: wait + textDelay + count++ * rowGap}
+        edge.style.clipPath = "inset(0 -.35em)"
+        running.push(
+          row.animate([{transform: "translateY(102%)"}, {transform: "translateY(0)"}], {...timing, duration: 950, easing: glide}),
+          row.animate([{opacity: 0}, {opacity: 1}], {...timing, duration: 420, easing: "ease-out"})
+        )
+      }
+    }
+    column.style.opacity = ""
+    textArrived = Math.max(textArrived, lastStart + textDelay + 480)
+    Promise.all(running.map(animation => animation.finished)).then(() => { column.innerHTML = originals[columns.indexOf(column)] }, () => {})
+  }
+
+  const showBottomRow = () => {
+    const wait = textArrived - performance.now()
+    if (wait > 0) return timer = setTimeout(showBottomRow, wait)
+    bottomRow.forEach(el => {
+      el.style.opacity = ""
+      el.animate([{opacity: 0, transform: "translateY(14px)"}, {opacity: 1, transform: "translateY(0)"}], {duration: 1000, easing: "cubic-bezier(.22,1,.36,1)"})
+    })
+    timer = setTimeout(() => { infinityWaits = false }, 550)
+  }
+
+  const hide = () => {
+    lastStart = textArrived = -Infinity
+    infinityWaits = true
+    columns.concat(bottomRow).forEach(el => { el.style.opacity = 0 })
+  }
+
+  const arrivals = watchFor(columns, 10, play, column => { column.style.opacity = "" })
+
+  const bottomObserver = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    bottomObserver.disconnect()
+    timer = setTimeout(showBottomRow, 60)
+  }, {threshold: 0.25})
+
+  const watch = () => {
+    arrivals.start()
+    bottomObserver.observe(bottom)
+  }
+  hide()
+  root.classList.remove("arriving")
+  watch()
+
+  // Play again when coming back with the Back button
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    arrivals.stop()
+    bottomObserver.disconnect()
+    clearTimeout(timer)
+    columns.forEach((column, i) => { column.innerHTML = originals[i] })
+    hide()
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) watch() })
 })

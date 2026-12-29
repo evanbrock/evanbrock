@@ -351,6 +351,23 @@ h3 .red {
   font-weight: 100;
 }
 
+/* Hidden until it animates in (see script.js) */
+.intro-waiting .info h3,
+.arriving:has(.hero) .work-list h4,
+.arriving:has(.hero) .work-list li a,
+.arriving:has(.hero) .details p,
+.arriving:has(.hero) footer > * {
+  opacity: 0;
+}
+
+/* Hidden for a moment when refreshing partway down the homepage (see script.js) */
+.restoring .name,
+.restoring .scroll,
+.restoring .info,
+.restoring:has(.hero) nav {
+  opacity: 0;
+}
+
 .work-list {
   text-align: center;
   padding-bottom: 180px;
@@ -1135,8 +1152,8 @@ h4 {
     display: block;
   }
 
-  .details p {
-    padding-bottom: ;
+  .details p + p {
+    padding-top: 32px;
   }
 
   .work {
