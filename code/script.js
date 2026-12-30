@@ -423,17 +423,22 @@ $(document).ready(function(){
   const list = document.querySelector(".work-list")
   if (!arriving || !document.querySelector(".hero") || !list) return
 
-  const gap = 110  // milliseconds between projects
+  // Settings, in milliseconds
+  const headStart = 300  // from the heading to the first project
+  const gap = 70         // between projects
+  const duration = 750
+
   const title = list.querySelector("h4"), titleHTML = title.innerHTML
   const items = [...list.querySelectorAll("li")]
   const inside = element => element === title ? title : element.querySelector("a")
-  let running = [], lastStart = -Infinity
+  let running = [], lastStart = -Infinity, firstStart = -Infinity
 
   const show = element => { inside(element).style.opacity = "" }
 
   const play = element => {
     show(element)
     if (element === title) {
+      firstStart = performance.now() + headStart
       title.replaceChildren(...title.textContent.trim().split(/(\s+)/).map(part => part.trim() ? wrap(part, "") : part))
       const words = [...title.children].flatMap((edge, i) => rise(edge.firstChild, i * 60))
       running.push(...words)
@@ -441,10 +446,10 @@ $(document).ready(function(){
       return
     }
     const now = performance.now()
-    lastStart = Math.max(now, lastStart + gap)
+    lastStart = Math.max(now, firstStart, lastStart + gap)
     const fade = inside(element).animate(
-      [{opacity: 0, transform: "translateY(22px)"}, {opacity: 1, transform: "translateY(0)"}],
-      {fill: "both", delay: lastStart - now, duration: 1100, easing: "cubic-bezier(.22,1,.36,1)"}
+      [{opacity: 0, transform: "translateY(18px)"}, {opacity: 1, transform: "translateY(0)"}],
+      {fill: "both", delay: lastStart - now, duration, easing: "cubic-bezier(.22,1,.36,1)"}
     )
     running.push(fade)
     fade.finished.then(() => fade.cancel(), () => {})
@@ -461,7 +466,7 @@ $(document).ready(function(){
     arrivals.stop()
     running.forEach(animation => animation.cancel())
     running = []
-    lastStart = -Infinity
+    lastStart = firstStart = -Infinity
     title.innerHTML = titleHTML
     hide()
   })
