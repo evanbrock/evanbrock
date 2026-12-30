@@ -243,6 +243,59 @@ const watchFor = (elements, bottomEdge, play, show) => {
   }
 }
 
+/* LINE BREAKS (homepage intro text) */
+
+// Chooses the line breaks for the width available: even lines, no word left alone on a line,
+// and no line ending on a small word like "of", wherever there's room to avoid it.
+const breakLines = heading => {
+  heading.querySelectorAll("br").forEach(br => br.remove())
+  heading.normalize()
+
+  // Pieces that can't be split, such as a word and its slash, measured on one long line
+  const pieces = []
+  let joined = false
+  heading.style.whiteSpace = "nowrap"
+  const texts = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const node = texts.currentNode
+    for (const match of node.data.matchAll(/[^ \t\n]+|[ \t\n]+/g)) {
+      if (!match[0].trim() && !match[0].includes("\u00a0")) { joined = false; continue }
+      const range = document.createRange()
+      range.setStart(node, match.index)
+      range.setEnd(node, match.index + match[0].length)
+      const box = range.getBoundingClientRect()
+      if (!joined) pieces.push({node, at: match.index, left: box.left, text: ""})
+      const piece = pieces[pieces.length - 1]
+      piece.right = box.right
+      piece.text += match[0]
+      joined = true
+    }
+  }
+  heading.style.whiteSpace = ""
+
+  const room = heading.clientWidth
+  const count = pieces.length
+  const cost = (from, to) => {
+    const width = pieces[to].right - pieces[from].left
+    if (width > room && from !== to) return Infinity
+    const spare = Math.max(room - width, 0) / room
+    return 0.15 + spare * spare + (from === to ? 3 : 0) + (/^(of|for)$/i.test(pieces[to].text) ? 0.12 : 0)
+  }
+
+  // Best way to set everything from each piece onward, worked out from the end
+  const best = Array(count + 1).fill(0), next = []
+  for (let from = count - 1; from >= 0; from--) {
+    best[from] = Infinity
+    for (let to = from; to < count; to++) {
+      const total = cost(from, to) + best[to + 1]
+      if (total < best[from]) { best[from] = total; next[from] = to + 1 }
+    }
+  }
+  const starts = []
+  for (let i = next[0]; i < count; i = next[i]) starts.push(pieces[i])
+  starts.reverse().forEach(({node, at}) => (at ? node.splitText(at) : node).before(document.createElement("br")))
+}
+
 /* INTRO TEXT (homepage) */
 
 // Rises into place word by word the first time it comes into view, each time you arrive at the page.
@@ -251,26 +304,66 @@ const introWaits = !window.matchMedia("(prefers-reduced-motion: reduce)").matche
 root.classList.toggle("intro-waiting", introWaits)  // hides the text before the page draws, see style.css
 
 $(document).ready(function(){
-  const heading = document.querySelector(".info h3")
-  if (!introWaits || !heading || !heading.animate) return root.classList.remove("intro-waiting")
+  const heading = document.querySelector(".hero") && document.querySelector(".info h3")
+  if (!heading) return root.classList.remove("intro-waiting")
 
-  const gap = 38        // milliseconds between words
+  const font = document.fonts.load("48px monumentextended-regular")
   const original = heading.innerHTML
-  let running = [], started = false
+  let running = [], started = false, lastSize = ""
+
+  // Set the line breaks again whenever the room or the type size changes
+  const size = () => heading.clientWidth + " " + getComputedStyle(heading).fontSize
+  const setLines = () => {
+    if (running.length) return
+    lastSize = size()
+    breakLines(heading)
+  }
+  setLines()
+  font.then(setLines, () => {})
+  if ("ResizeObserver" in window) new ResizeObserver(() => { if (size() !== lastSize) setLines() }).observe(heading)
+
+  if (!introWaits || !heading.animate) return root.classList.remove("intro-waiting")
+
+  const gap = 38  // milliseconds between words
 
   const finish = () => {
     running.forEach(animation => animation.cancel())
     running = []
     heading.innerHTML = original
+    setLines()
   }
 
   const start = () => {
     started = true
+    // Words joined by a non-breaking space (a word and its slash) stay on one line while they move
+    const edges = [], pieces = []
+    let group = null, joined = false
     for (const node of [...heading.childNodes]) {
-      node.replaceWith(...node.textContent.split(/(\s+)/).map(part => part.trim() ? wrap(part, node.className || "") : part))
+      if (node.nodeName === "BR") {
+        pieces.push(node)
+        continue
+      }
+      for (const part of node.textContent.split(/(\s+)/)) {
+        if (part.trim()) {
+          if (!joined) {
+            group = document.createElement("span")
+            group.style.whiteSpace = "nowrap"
+            pieces.push(group)
+          }
+          edges.push(wrap(part, node.className || ""))
+          group.append(edges[edges.length - 1])
+          joined = false
+        } else if (part.includes("\u00a0")) {
+          group.append(part)
+          joined = true
+        } else if (part) {
+          pieces.push(part)
+        }
+      }
     }
+    heading.replaceChildren(...pieces)
     let beat = -1
-    for (const edge of heading.children) {
+    for (const edge of edges) {
       if (!/^[+/]$/.test(edge.textContent)) beat++
       running.push(...rise(edge.firstChild, beat * gap))
     }
@@ -303,8 +396,13 @@ $(document).ready(function(){
     settled = setTimeout(() => check(0.95, 0), 90)
   }, {passive: true})
 
+  // Turning a phone or resizing the window can bring the text into view without scrolling
+  window.addEventListener("resize", () => {
+    clearTimeout(settled)
+    settled = setTimeout(() => check(0.95, 0), 90)
+  })
+
   // Wait for the font, so the words don't change shape partway through
-  const font = document.fonts.load("48px monumentextended-regular")
   const wait = new Promise(resolve => setTimeout(resolve, 1200))
   Promise.race([font, wait]).then(() => check(1, 0), () => check(1, 0))
 
