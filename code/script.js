@@ -360,13 +360,45 @@ document.addEventListener("DOMContentLoaded", function(){
 
 $(document).ready(function(){
     // Smooth scrolling for links to a spot on this same page. The address stays as it is.
-    $("a").on('click', function(event) {
+    const goTo = hash => {
+      const spot = $({y: window.scrollY})
+      const stop = () => spot.stop()
+      spot.animate({y: $(hash).offset().top}, {
+        duration: 800,  // milliseconds
+        step: y => window.scrollTo({top: y, behavior: "instant"}),
+        always: () => ["wheel", "touchstart"].forEach(type => window.removeEventListener(type, stop))
+      })
+      // Scrolling by hand partway takes over
+      ;["wheel", "touchstart"].forEach(type => window.addEventListener(type, stop, {passive: true}))
+    }
+
+    $("a").each(function(){
       const samePage = this.origin === location.origin && this.pathname === location.pathname
       if (!this.hash || !samePage) return
 
-      event.preventDefault();
-      $('html, body').animate({scrollTop: $(this.hash).offset().top}, 800);  // milliseconds
-    });
+      this.addEventListener("click", event => {
+        event.preventDefault()
+        goTo(this.hash)
+      })
+
+      // iPhones can use up the first tap on a link, so this goes by the finger itself. A swipe doesn't count.
+      let finger = null
+      this.addEventListener("touchstart", event => {
+        const touch = event.touches[0]
+        finger = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null
+      }, {passive: true})
+      this.addEventListener("touchmove", event => {
+        const touch = event.touches[0]
+        if (finger && Math.hypot(touch.clientX - finger.x, touch.clientY - finger.y) > 10) finger = null
+      }, {passive: true})
+      this.addEventListener("touchcancel", () => { finger = null })
+      this.addEventListener("touchend", event => {
+        if (!finger) return
+        finger = null
+        event.preventDefault()  // so it doesn't also count as a click
+        goTo(this.hash)
+      })
+    })
   });
 
   /* PREV AND NEXT WITH ARROW KEYS */
@@ -527,6 +559,43 @@ const navLeads = !navFirst ? Promise.resolve() : new Promise(resolve => {
   })
 })
 
+/* FAST SCROLLING */
+
+// When someone flicks down the page, whatever they pass is simply there, and the footer comes in at once.
+// Speeds are in screens per second, so it feels the same on a phone and a big monitor.
+const fast = 3.5, slow = 1.4  // it counts as a flick above "fast", until it drops below "slow"
+let rushing = false, lastRush = -Infinity
+const whileRushing = []       // called on every scroll during a flick, with how far ahead to show things, in pixels
+const justRushed = () => performance.now() - lastRush < 700
+
+let trail = [], trailY = window.scrollY, trailTime = -Infinity, firstMove = true
+window.addEventListener("scroll", () => {
+  const now = performance.now(), y = window.scrollY, screen = window.innerHeight
+  // Measured over the last few moments, since phones report scrolling unevenly
+  if (now - trailTime > 120) {
+    trail = [{y: trailY, time: now - 16}]
+    rushing = false
+  }
+  // The browser putting you back where you were after a refresh isn't a flick
+  const putBack = root.classList.contains("restoring") || (firstMove && returning)
+  const jump = Math.abs(y - trailY) > screen
+  firstMove = false
+  trail.push({y, time: now})
+  trail = trail.filter(point => now - point.time < 90)
+  trailY = y
+  trailTime = now
+  if (putBack) return trail = [{y, time: now}]
+
+  const span = now - trail[0].time
+  const speed = Math.abs(y - trail[0].y) / Math.max(span, 1)  // pixels per millisecond
+  const screens = speed * 1000 / screen
+  if (jump || (span >= 30 && screens > fast)) rushing = true
+  else if (screens < slow) rushing = false
+  if (!rushing) return
+  lastRush = now
+  whileRushing.forEach(show => show(Math.min(speed * 120, screen)))
+}, {passive: true})
+
 /* SECTIONS IN ORDER */
 
 // The sections take turns down the page: each waits while the one above it is on screen and still arriving
@@ -536,8 +605,8 @@ let introBusy = () => false, listBusy = () => false
 // While busy() says the section above is still going, they line up and wait.
 // bottomEdge is how far up the screen (in %) they start while scrolling. Once the page is still, anything
 // at least half visible starts too, so nothing is missing at the bottom of the screen.
-// amount says how much of an element has to be on screen, 0 to 1.
-const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3) => {
+// amount says how much of an element has to be on screen, 0 to 1. With skip, a flick shows elements without playing them.
+const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3, skip = true) => {
   let waiting = [], inView = [], timer = null, resting = null
   const visible = element => {  // how much of its text is on screen, 0 to 1
     const box = element.getBoundingClientRect(), style = getComputedStyle(element)
@@ -581,6 +650,13 @@ const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3) =>
       .filter(element => { const box = element.getBoundingClientRect(); return box.bottom < box.height * 0.3 })
       .forEach(element => { done(element); show(element) })
   }
+  if (skip) whileRushing.push(ahead => {
+    if (!waiting.length) return
+    waiting.filter(element => {
+      const box = element.getBoundingClientRect()
+      return box.height && box.top < window.innerHeight + ahead
+    }).forEach(element => { done(element); show(element) })
+  })
   window.addEventListener("scroll", () => { checkAbove(); waitForRest() }, {passive: true})
   window.addEventListener("resize", waitForRest)
   return {
@@ -758,6 +834,9 @@ $(document).ready(function(){
     root.classList.remove("intro-waiting")
   }
   window.addEventListener("cameback", simplyThere)
+  whileRushing.push(ahead => {
+    if (!started && heading.getBoundingClientRect().top < window.innerHeight + ahead) simplyThere()
+  })
 
   // Turning a phone or resizing the window can bring the text into view without scrolling
   window.addEventListener("resize", () => {
@@ -1040,6 +1119,10 @@ $(document).ready(function(){
   }
 
   const arrivals = watchFor(elements, 8, play, show, () => false, element => element === photo ? 0.3 : 0.12)
+  whileRushing.push(() => {
+    line.forEach(show)
+    line = []
+  })
   listBusy = () => arrivals.lining() || line.some(onScreen) || played.some(({element, next}) => {
     const box = element.getBoundingClientRect()
     return performance.now() < next + 250 && box.bottom > 0 && box.top < window.innerHeight
@@ -1219,6 +1302,7 @@ $(document).ready(function(){
   // Settings, in milliseconds
   const columnGap = 90    // between columns, side by side
   const stackedGap = 330  // between blocks, stacked on phones
+  const rushedGap = 70    // between either, after a flick
   const textDelay = 190   // from a line to its text
   const rowGap = 65       // between rows of text
   const glide = "cubic-bezier(.19,1,.22,1)"
@@ -1233,7 +1317,7 @@ $(document).ready(function(){
     const before = columns[columns.indexOf(column) - 1]
     const stacked = before && before.offsetTop !== column.offsetTop
     const now = performance.now()
-    lastStart = Math.max(now, lastStart + (stacked ? stackedGap : columnGap))
+    lastStart = Math.max(now, lastStart + (justRushed() ? rushedGap : stacked ? stackedGap : columnGap))
     const wait = lastStart - now
 
     const rows = [[]]
@@ -1268,12 +1352,15 @@ $(document).ready(function(){
       }
     }
     column.style.opacity = ""
-    textArrived = Math.max(textArrived, lastStart + textDelay + 480)
+    textArrived = Math.max(textArrived, lastStart + textDelay + (justRushed() ? 260 : 480))
     Promise.all(running.map(animation => animation.finished)).then(() => { column.innerHTML = originals[columns.indexOf(column)] }, () => {})
   }
 
+  // Someone who flicked here isn't waiting for the section above
+  const sectionAbove = () => !justRushed() && listBusy()
+
   const showBottomRow = () => {
-    if (listBusy() || arrivals.lining()) return timer = setTimeout(showBottomRow, 60)
+    if (sectionAbove() || arrivals.lining()) return timer = setTimeout(showBottomRow, 60)
     const wait = textArrived - performance.now()
     if (wait > 0) return timer = setTimeout(showBottomRow, wait)
     bottomRow.forEach(el => {
@@ -1289,7 +1376,7 @@ $(document).ready(function(){
     columns.concat(bottomRow).forEach(el => { el.style.opacity = 0 })
   }
 
-  const arrivals = watchFor(columns, 10, play, column => { column.style.opacity = "" }, () => listBusy())
+  const arrivals = watchFor(columns, 10, play, column => { column.style.opacity = "" }, () => sectionAbove(), () => 0.3, false)
 
   const bottomObserver = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
