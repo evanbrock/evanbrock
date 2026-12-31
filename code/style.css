@@ -1259,3 +1259,65 @@ h4 {
     margin-bottom: 24px;
   }
 }
+
+/* PROJECT IMAGE OPENS INTO THE PAGE (see script.js) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.video { position: relative; }
+#opening { max-width: 100%; }
+img#opening { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.project img { aspect-ratio: 16/9; object-fit: cover; }
+.cover { position: absolute; left: 0; top: 0; width: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .8s ease; }
+.opening .project-title li span, .closing .project-title li span { view-transition-name: title; }
+.opening .video #opening { visibility: hidden; }
+/* The video and the picture over it share one frame, and the video fills Vimeo's hairline gap at its edges */
+div#opening { overflow: hidden; }
+div#opening iframe { left: -1px !important; top: -1px !important; width: calc(100% + 2px) !important; height: calc(100% + 2px) !important; max-width: none; }
+div#opening .cover { height: 100%; visibility: visible; }
+.exact .video #opening { visibility: visible; }
+.opening .cover, .exact .video #opening, .closing .video #opening { view-transition-name: shot; }
+.moon { view-transition-name: moon; }
+::view-transition-group(*) { animation-duration: .95s; animation-timing-function: cubic-bezier(.65,0,.1,1); }
+::view-transition-group(title) { z-index: 3; }
+::view-transition-group(shot) { z-index: 2; overflow: clip; }
+::view-transition-group(moon) { z-index: 4; }
+::view-transition-old(root) { animation: vt-out .3s ease both; }
+::view-transition-new(root) { animation: vt-in .55s ease .5s both; }
+::view-transition-image-pair(shot) { isolation: auto; }
+::view-transition-old(shot), ::view-transition-new(shot) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; animation: none; }
+/* Only one picture shows at a time while it grows or shrinks, so no edge of the other can peek out */
+.opening::view-transition-old(shot) { animation: vt-out .15s linear both; }
+.closing::view-transition-new(shot) { animation: vt-in .01s linear .5s both; }
+.closing::view-transition-old(shot) { z-index: 1; animation: vt-out .4s ease .5s both; }
+::view-transition-old(title), ::view-transition-new(title) { width: 100%; height: 100%; animation-duration: .6s; animation-delay: .2s; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+
+/* The moon keeps its own quick crossfade, as one picture */
+.switching .moon { view-transition-name: none; }
+.switching::view-transition-group(root) { animation-duration: .25s; }
+.switching::view-transition-old(root) { animation: vt-out .25s ease both; }
+.switching::view-transition-new(root) { animation: vt-in .25s ease both; }
+
+/* A small image beside each homepage title, as tall as the capitals, without moving the title */
+.thumb { display: inline-block; position: relative; width: 0; height: 0; }
+.work-list a .thumb img, .work-list a:hover .thumb img {
+  position: absolute; left: .19em; bottom: 0; z-index: auto; padding: 0; max-width: none;
+  height: .715em; width: auto; aspect-ratio: 16/9; object-fit: cover; pointer-events: none;
+  opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-.12em);
+  transition: opacity .25s ease, clip-path 0s .25s, transform 0s .25s;
+}
+.work-list li.on .thumb img, .work-list li.on a:hover .thumb img {
+  opacity: 1; clip-path: inset(0); transform: none;
+  transition: opacity .2s ease, clip-path .6s cubic-bezier(.19,1,.22,1), transform .6s cubic-bezier(.19,1,.22,1);
+}
+
+/* Phones: the image starts as a speck in the middle of the title, behind the words, and folds back into it */
+.work-list li { position: relative; }
+.work-list a .thumb.center { position: absolute; left: 0; top: 0; width: 16px; height: 9px; }
+.work-list a .thumb.center img { visibility: hidden; }
+@media (hover: none) { .work-list a .thumb img { display: none !important; } }
+.centered.opening::view-transition-old(shot), .centered.closing::view-transition-new(shot) { animation: none; opacity: 0; }
+.centered.opening::view-transition-new(shot) { animation: vt-in .25s ease .1s both; }
+.centered.closing::view-transition-old(shot) { animation: vt-out .25s ease .45s both; }

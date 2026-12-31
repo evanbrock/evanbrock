@@ -32,6 +32,292 @@ window.addEventListener("pagehide", () => {
   try { sessionStorage.setItem(place, window.scrollY) } catch (error) {}
 })
 
+/* PROJECT IMAGE OPENS INTO THE PAGE */
+
+// One picture per project: the same one its page opens on
+const projectImages = {
+  anything: "images/featured/anything.jpg",
+  learner: "images/learner.gif",
+  lbyoc: "images/featured/lbyoc.jpg",
+  investing: "investing/investing1.gif",
+  thevault: "images/2_thevault.gif",
+  revolution: "images/featured/revolution.jpg",
+  siyw: "images/featured/siyw.jpg",
+  baddie: "images/featured/baddie.jpg",
+  nba: "images/featured/nba.jpg",
+  nyy: "images/featured/nyy.gif",
+  rickstaverse: "images/featured/rickstaverse.jpg",
+  vice: "images/featured/vice.jpg"
+}
+const here = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "home"
+const canOpen = "onpagereveal" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+const note = {
+  set: (key, value) => { try { sessionStorage.setItem(key, value) } catch (error) {} },
+  take: key => { try { const value = sessionStorage.getItem(key); sessionStorage.removeItem(key); return value } catch (error) { return null } }
+}
+let openedFrom = note.take("opening"), cameFrom = note.take("closing")
+let wentBack = !!arrival && arrival.type === "back_forward"  // the Back button, not a link to the homepage
+const cameBack = canOpen && here === "home" && wentBack && !!cameFrom
+
+// Coming back from a project to a homepage the browser kept: everything is simply there, nothing plays again.
+// Works whichever the browser announces first, the page returning or the image folding up.
+let folded = false
+const fromProject = () => {
+  try { return canOpen && here === "home" && (folded || !!sessionStorage.getItem("closing")) } catch (error) { return folded }
+}
+window.addEventListener("cameback", () => { folded = true })
+window.addEventListener("pagehide", () => { folded = false })
+
+const gifLoops = {nyy: 2240}  // milliseconds
+
+// Forward would return partway down a project you'd scrolled; start at the top so the image has somewhere to land
+const settle = transition => {
+  history.scrollRestoration = "manual"
+  window.scrollTo({top: 0, behavior: "instant"})
+  transition.finished.catch(() => {}).then(() => {
+    history.scrollRestoration = "auto"
+    root.classList.remove("opening", "exact", "centered")
+  })
+}
+
+// Arriving on a project: the image grows into place and holds until the video or picture behind it is ready
+const openProject = (transition, kept) => {
+  const title = document.querySelector(".project-title li"), hero = document.querySelector("#opening")
+  if (!title || !hero) return transition.skipTransition()
+  // Start the picture on a whole pixel, so its top edge is drawn the same way before and after the fade
+  const frame = hero.parentElement, top = frame.getBoundingClientRect().top + scrollY
+  frame.style.position = "relative"
+  frame.style.top = Math.round(top) - top + "px"
+  if (!title.querySelector("span")) {
+    const span = document.createElement("span")
+    span.style.display = "inline-block"
+    span.append(...title.childNodes)
+    title.append(span)
+  }
+  const picture = new URL("../" + projectImages[here], location.href).href
+  const centered = note.take("centered") === "yes"
+  root.classList.toggle("centered", centered)
+
+  // The page opens on this very file, so nothing needs to cover it
+  if (hero.src === picture) {
+    hero.decoding = "sync"
+    root.classList.add("opening", "exact")
+    settle(transition)
+    return
+  }
+
+  const cover = new Image()
+  cover.className = "cover"
+  cover.alt = ""
+  cover.decoding = "sync"
+  cover.src = picture
+  if (centered && !cover.complete) {
+    // Still downloading: stay clear until it's ready, then fade in, so it never shows as a broken image
+    cover.style.cssText = "opacity:0;transition-duration:.25s"
+    cover.decode().then(() => { cover.style.opacity = 1; setTimeout(() => { cover.style.transitionDuration = "" }, 300) }).catch(() => {})
+  }
+  if (hero.matches("img")) {
+    cover.style.height = hero.getBoundingClientRect().height + "px"
+    hero.after(cover)
+  } else hero.append(cover)
+  root.classList.add("opening")
+  settle(transition)
+
+  // Two sizes of the same GIF: the big one first appears just as the small one starts over, so they stay in step
+  const loop = gifLoops[here]
+  let began = null
+  if (loop && !kept) {
+    hero.style.visibility = "hidden"
+    cover.decode().catch(() => {}).then(() => requestAnimationFrame(() => { began = performance.now() }))
+  }
+  const inStep = () => new Promise(resolve => {
+    if (!loop || kept) return resolve()
+    const show = () => { hero.style.visibility = ""; setTimeout(resolve, 200) }
+    if (began === null) return show()
+    setTimeout(() => requestAnimationFrame(show), loop - (performance.now() - began) % loop)
+  })
+
+  const inside = hero.querySelector("iframe")
+  const ready = new Promise(resolve => {
+    if (kept) resolve()
+    else if (inside) inside.addEventListener("load", () => setTimeout(resolve, 1200))
+    else if (hero.complete) resolve()
+    else hero.addEventListener("load", resolve)
+    setTimeout(resolve, 7000)
+  })
+  const finished = transition.finished.catch(() => {}).then(() => root.classList.remove("opening"))
+  Promise.all([ready, finished]).then(inStep).then(() => {
+    cover.style.transitionDuration = ""
+    cover.style.opacity = 0
+    setTimeout(() => cover.remove(), 900)
+  })
+}
+
+// Back on the homepage: it folds up beside its title, right where you left it
+const closeProject = (transition, project) => {
+  const link = document.querySelector(`.work-list a[href="${project}/"]`)
+  if (!link) return transition.skipTransition()
+  lastClosed = project
+  dispatchEvent(new Event("cameback"))
+  root.classList.remove("restoring", "intro-waiting", "arriving")
+  let place = null
+  try { place = sessionStorage.getItem("place " + project) } catch (error) {}
+  if (place !== null) {
+    // Hold the title still while the page above it settles, unless you start scrolling
+    const start = performance.now()
+    let holding = true
+    ;["wheel", "touchstart", "keydown"].forEach(type => window.addEventListener(type, () => { holding = false }, {once: true, passive: true}))
+    const hold = () => {
+      if (!holding) return
+      const off = link.getBoundingClientRect().top - Number(place)
+      if (Math.abs(off) > 0.5) window.scrollBy({top: off, behavior: "instant"})
+      if (performance.now() - start < 500) requestAnimationFrame(hold)
+    }
+    hold()
+  }
+  root.classList.add("closing")
+  nameLink(link)
+  transition.finished.catch(() => {}).then(() => {
+    root.classList.remove("closing")
+    unnameLink(link)
+  })
+}
+
+const nameLink = link => {
+  const holder = link.querySelector(".thumb"), thumb = holder && holder.firstChild
+  link.style.viewTransitionName = "title"
+  if (!thumb) return
+  const room = innerWidth - link.getBoundingClientRect().right > thumb.offsetWidth * 1.3
+  if (!room || !matchMedia("(hover: hover)").matches) {
+    // Phones, or no space beside the title: it grows out of the exact middle of the title, with no small image to load
+    root.classList.add("centered")
+    holder.classList.add("center")
+    // iPhones keep this page as you left it, so on Back clear the old position before measuring again
+    holder.style.left = holder.style.top = "0px"
+    const box = link.getBoundingClientRect(), from = holder.getBoundingClientRect()
+    holder.style.left = box.left + box.width / 2 - from.width / 2 - from.left + "px"
+    holder.style.top = box.top + box.height / 2 - from.height / 2 - from.top + "px"
+    holder.style.viewTransitionName = "shot"
+    return
+  }
+  if (!thumb.src) thumb.src = projectImages[link.getAttribute("href").replace("/", "")]
+  thumb.style.cssText += ";transition:none;opacity:1;clip-path:none;transform:none"
+  thumb.style.viewTransitionName = "shot"
+}
+const unnameLink = link => {
+  const holder = link.querySelector(".thumb"), thumb = holder && holder.firstChild
+  link.style.viewTransitionName = ""
+  if (!thumb) return
+  root.classList.remove("centered")
+  holder.classList.remove("center")
+  holder.style.cssText = ""
+  thumb.style.viewTransitionName = ""
+  thumb.getBoundingClientRect()
+  thumb.style.transition = thumb.style.opacity = thumb.style.clipPath = thumb.style.transform = ""
+}
+
+const leaveFor = (link, project) => {
+  note.set("opening", project)
+  note.set("place " + project, link.getBoundingClientRect().top)
+  nameLink(link)
+  note.set("centered", root.classList.contains("centered") ? "yes" : "")
+}
+
+// The Forward button: find the project it leads to, and open it from its title just like a click
+let lastClosed = null, revealed = false
+const goForward = event => {
+  const going = event.activation
+  if (going && going.navigationType !== "traverse") return
+  const project = going && going.entry && going.entry.url
+    ? new URL(going.entry.url).pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop()
+    : lastClosed  // browsers that don't say where they're going: the project you just came back from
+  const link = projectImages[project] && document.querySelector(`.work-list a[href="${project}/"]`)
+  if (!link || link.style.viewTransitionName) return
+  const box = link.getBoundingClientRect()
+  if (box.bottom > 0 && box.top < innerHeight) leaveFor(link, project)
+}
+
+if (canOpen) {
+  document.addEventListener("click", event => {
+    const link = event.target.closest(".hero ~ *, .work-list a") && event.target.closest(".work-list li a")
+    if (here !== "home" || !link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const project = link.getAttribute("href").replace("/", "")
+    if (!projectImages[project]) return
+    leaveFor(link, project)
+  })
+  window.addEventListener("pageswap", event => {
+    if (event.viewTransition) event.viewTransition.ready.catch(() => {})
+    if (here === "home") return goForward(event)
+    if (!projectImages[here]) return
+    note.set("closing", here)
+    const hero = document.querySelector("#opening"), title = document.querySelector(".project-title li")
+    if (!hero || !title) return
+    if (!title.querySelector("span")) title.innerHTML = `<span style="display:inline-block">${title.innerHTML}</span>`
+    const box = hero.getBoundingClientRect()
+    if (box.bottom > 80 && box.top < innerHeight) root.classList.add("closing")
+  })
+  window.addEventListener("pagereveal", event => {
+    // A page kept for the Back button doesn't run its scripts again, so check the notes here too
+    openedFrom = openedFrom || note.take("opening")
+    cameFrom = cameFrom || note.take("closing")
+    const opening = openedFrom === here, closing = here === "home" && wentBack && cameFrom
+    const kept = revealed
+    revealed = true
+    wentBack = true  // from here on, this page can only reappear by going Back or Forward
+    const project = cameFrom
+    openedFrom = cameFrom = null
+    root.classList.remove("closing", "opening", "exact")
+    const tidy = () => document.querySelectorAll(".work-list li a").forEach(link => { if (link.style.viewTransitionName) unnameLink(link) })
+    if (!event.viewTransition) return tidy()
+    event.viewTransition.ready.catch(() => {})
+    event.viewTransition.finished.catch(() => {})
+    if (opening && projectImages[here]) openProject(event.viewTransition, kept)
+    else if (closing) closeProject(event.viewTransition, project)
+    else {
+      event.viewTransition.skipTransition()
+      tidy()
+    }
+  })
+}
+
+/* SMALL IMAGES BESIDE THE TITLES (homepage) */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const list = document.querySelector(".work-list"), thumbs = list ? [...list.querySelectorAll(".thumb img")] : []
+  if (!thumbs.length) return
+  const picture = thumb => projectImages[thumb.closest("a").getAttribute("href").replace("/", "")]
+  const load = thumb => { if (!thumb.src) thumb.src = picture(thumb) }
+
+  // Fetched as the list gets close, one at a time with the GIFs last, and only where there's a mouse
+  if (window.matchMedia("(any-hover: hover)").matches && "IntersectionObserver" in window) {
+    const near = new IntersectionObserver(async entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      near.disconnect()
+      const isGif = thumb => picture(thumb).endsWith(".gif")
+      for (const thumb of [...thumbs].sort((a, b) => isGif(a) - isGif(b))) {
+        load(thumb)
+        if (!thumb.complete) await new Promise(resolve => { thumb.onload = thumb.onerror = resolve })
+      }
+    }, {rootMargin: "600px 0px"})
+    near.observe(list)
+  }
+
+  let leaving = null
+  const setActive = active => {
+    clearTimeout(leaving)
+    if (active) load(active)
+    thumbs.forEach(thumb => thumb.closest("li").classList.toggle("on", thumb === active))
+  }
+  thumbs.forEach(thumb => {
+    const link = thumb.closest("a")
+    link.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") setActive(thumb) })
+    // A short wait, so crossing the space between titles doesn't blink
+    link.addEventListener("pointerleave", () => { clearTimeout(leaving); leaving = setTimeout(setActive, 90) })
+    // Phones: start fetching the image the moment a title is touched
+    link.addEventListener("touchstart", () => { new Image().src = picture(thumb) }, {passive: true, once: true})
+  })
+})
+
 // The moon is the switch
 document.addEventListener("DOMContentLoaded", function(){
 
@@ -200,7 +486,7 @@ $(document).ready(function(){
 // Everything below plays as you reach it, each time you arrive at the page. Anything already above you,
 // say after a refresh partway down, is simply there.
 const arriving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && "animate" in Element.prototype && "IntersectionObserver" in window
-root.classList.toggle("arriving", arriving)  // hides the list and footer before the page draws, see style.css
+root.classList.toggle("arriving", arriving && !cameBack)  // hides the list and footer before the page draws, see style.css
 
 // Each word sits behind its own invisible edge, which it rises from
 const wrap = (text, className) => {
@@ -217,18 +503,50 @@ const rise = (word, delay) => [
   word.animate([{opacity: 0}, {opacity: 1}], {fill: "both", delay, duration: 420, easing: "ease-out"})
 ]
 
-// Calls play(element) as each one comes into view, in order, or show(element) for any already above you
-const watchFor = (elements, bottomEdge, play, show) => {
-  let waiting = []
+// The sections take turns down the page: each waits while the one above it is on screen and still arriving
+let introBusy = () => false, listBusy = () => false
+
+// Calls play(element) as each one comes into view, in order, or show(element) for any already above you.
+// While busy() says the section above is still going, they line up and wait.
+// bottomEdge is how far up the screen (in %) they start while scrolling. Once the page is still, anything
+// at least half visible starts too, so nothing is missing at the bottom of the screen.
+const watchFor = (elements, bottomEdge, play, show, busy) => {
+  let waiting = [], inView = [], timer = null, resting = null
+  const visible = element => {  // how much of its text is on screen, 0 to 1
+    const box = element.getBoundingClientRect(), style = getComputedStyle(element)
+    const top = box.top + parseFloat(style.paddingTop), bottom = box.bottom - parseFloat(style.paddingBottom)
+    return Math.max(Math.min(bottom, window.innerHeight) - Math.max(top, 0), 0) / Math.max(bottom - top, 1)
+  }
   const done = element => {
     waiting = waiting.filter(other => other !== element)
+    inView = inView.filter(other => other !== element)
     observer.unobserve(element)
   }
+  const playNext = () => {
+    clearTimeout(timer)
+    if (!inView.length) return
+    if (busy()) return timer = setTimeout(playNext, 30)
+    const next = elements.filter(element => inView.includes(element) && visible(element) > 0)
+    inView = []
+    next.forEach(element => { done(element); play(element) })
+  }
+  const atRest = () => {
+    if (!waiting.length || root.classList.contains("restoring")) return
+    waiting.forEach(element => { if (!inView.includes(element) && visible(element) >= 0.5) inView.push(element) })
+    playNext()
+  }
+  const waitForRest = () => {
+    clearTimeout(resting)
+    if (waiting.length) resting = setTimeout(atRest, 150)
+  }
   const observer = new IntersectionObserver(entries => {
-    entries
-      .filter(entry => entry.isIntersecting && waiting.includes(entry.target))
-      .sort((a, b) => elements.indexOf(a.target) - elements.indexOf(b.target))
-      .forEach(entry => { done(entry.target); play(entry.target) })
+    entries.forEach(entry => {
+      inView = inView.filter(element => element !== entry.target)
+      if (entry.isIntersecting && waiting.includes(entry.target)) inView.push(entry.target)
+    })
+    // A beat, so every section has said what's in view before any of them starts
+    clearTimeout(timer)
+    timer = setTimeout(playNext, 20)
   }, {rootMargin: `0px 0px -${bottomEdge}% 0px`, threshold: 0.3})
   const checkAbove = () => {
     if (!waiting.length || root.classList.contains("restoring")) return
@@ -236,10 +554,12 @@ const watchFor = (elements, bottomEdge, play, show) => {
       .filter(element => { const box = element.getBoundingClientRect(); return box.bottom < box.height * 0.3 })
       .forEach(element => { done(element); show(element) })
   }
-  window.addEventListener("scroll", checkAbove, {passive: true})
+  window.addEventListener("scroll", () => { checkAbove(); waitForRest() }, {passive: true})
+  window.addEventListener("resize", waitForRest)
   return {
-    start: () => { waiting = [...elements]; checkAbove(); waiting.forEach(element => observer.observe(element)) },
-    stop: () => { waiting = []; observer.disconnect() }
+    start: () => { waiting = [...elements]; checkAbove(); waiting.forEach(element => observer.observe(element)); waitForRest() },
+    stop: () => { waiting = []; inView = []; clearTimeout(timer); clearTimeout(resting); observer.disconnect() },
+    lining: () => inView.length > 0
   }
 }
 
@@ -300,7 +620,7 @@ const breakLines = heading => {
 
 // Rises into place word by word the first time it comes into view, each time you arrive at the page.
 // A plus or slash moves with the word before it. Afterwards the original text is put back untouched.
-const introWaits = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+const introWaits = !cameBack && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 root.classList.toggle("intro-waiting", introWaits)  // hides the text before the page draws, see style.css
 
 $(document).ready(function(){
@@ -309,7 +629,7 @@ $(document).ready(function(){
 
   const font = document.fonts.load("48px monumentextended-regular")
   const original = heading.innerHTML
-  let running = [], started = false, lastSize = ""
+  let running = [], started = false, lastSize = "", settledAt = 0
 
   // Set the line breaks again whenever the room or the type size changes
   const size = () => heading.clientWidth + " " + getComputedStyle(heading).fontSize
@@ -324,7 +644,14 @@ $(document).ready(function(){
 
   if (!introWaits || !heading.animate) return root.classList.remove("intro-waiting")
 
-  const gap = 38  // milliseconds between words
+  const gap = 38       // milliseconds between words
+  const landing = 600  // from the last word starting to it looking still
+
+  introBusy = () => {
+    const box = heading.getBoundingClientRect()
+    if (box.bottom <= window.innerHeight * 0.2 || box.top >= window.innerHeight) return false
+    return !started || performance.now() < settledAt
+  }
 
   const finish = () => {
     running.forEach(animation => animation.cancel())
@@ -367,6 +694,7 @@ $(document).ready(function(){
       if (!/^[+/]$/.test(edge.textContent)) beat++
       running.push(...rise(edge.firstChild, beat * gap))
     }
+    settledAt = performance.now() + beat * gap + landing
     root.classList.remove("intro-waiting")
     Promise.all(running.map(animation => animation.finished)).then(finish, () => {})
   }
@@ -396,6 +724,14 @@ $(document).ready(function(){
     settled = setTimeout(() => check(0.95, 0), 90)
   }, {passive: true})
 
+  const simplyThere = () => {
+    if (running.length) finish()
+    started = true
+    settledAt = 0
+    root.classList.remove("intro-waiting")
+  }
+  window.addEventListener("cameback", simplyThere)
+
   // Turning a phone or resizing the window can bring the text into view without scrolling
   window.addEventListener("resize", () => {
     clearTimeout(settled)
@@ -409,11 +745,23 @@ $(document).ready(function(){
   // Browsers can keep the page as you left it for the Back button, so get it ready to play again
   window.addEventListener("pagehide", event => {
     if (!event.persisted) return
-    if (started) finish()
+    // Put the words back only if they were still moving. The line breaks are left alone: some browsers
+    // can't measure text while the page is leaving, and would set them wrong.
+    if (running.length) {
+      running.forEach(animation => animation.cancel())
+      running = []
+      heading.innerHTML = original
+      lastSize = ""
+    }
     started = false
     root.classList.add("intro-waiting")
   })
-  window.addEventListener("pageshow", event => { if (event.persisted) check(1, 0) })
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return
+    if (size() !== lastSize) setLines()
+    if (fromProject()) simplyThere()
+    else check(1, 0)
+  })
 })
 
 /* SELECTED WORK (homepage) */
@@ -421,7 +769,7 @@ $(document).ready(function(){
 // The heading rises into place, then the projects fade up one by one
 $(document).ready(function(){
   const list = document.querySelector(".work-list")
-  if (!arriving || !document.querySelector(".hero") || !list) return
+  if (!arriving || cameBack || !document.querySelector(".hero") || !list) return
 
   // Settings, in milliseconds
   const headStart = 300  // from the heading to the first project
@@ -456,9 +804,16 @@ $(document).ready(function(){
   }
 
   const hide = () => [title, ...items].forEach(element => { inside(element).style.opacity = 0 })
-  const arrivals = watchFor([title, ...items], 8, play, show)
+  const arrivals = watchFor([title, ...items], 8, play, show, () => introBusy())
+  listBusy = () => arrivals.lining() || performance.now() < Math.max(firstStart, lastStart) + 400
   hide()
   arrivals.start()
+
+  const simplyThere = () => {
+    arrivals.stop()
+    ;[title, ...items].forEach(show)
+  }
+  window.addEventListener("cameback", simplyThere)
 
   // Play again when coming back with the Back button
   window.addEventListener("pagehide", event => {
@@ -470,7 +825,7 @@ $(document).ready(function(){
     title.innerHTML = titleHTML
     hide()
   })
-  window.addEventListener("pageshow", event => { if (event.persisted) arrivals.start() })
+  window.addEventListener("pageshow", event => { if (event.persisted) fromProject() ? simplyThere() : arrivals.start() })
 })
 
 /* SCROLL GRAPHIC (homepage) */
@@ -703,13 +1058,14 @@ $(document).ready(function(){
   }
 
   const showBottomRow = () => {
+    if (listBusy() || arrivals.lining()) return timer = setTimeout(showBottomRow, 60)
     const wait = textArrived - performance.now()
     if (wait > 0) return timer = setTimeout(showBottomRow, wait)
     bottomRow.forEach(el => {
       el.style.opacity = ""
       el.animate([{opacity: 0, transform: "translateY(14px)"}, {opacity: 1, transform: "translateY(0)"}], {duration: 1000, easing: "cubic-bezier(.22,1,.36,1)"})
     })
-    timer = setTimeout(() => { infinityWaits = false }, 550)
+    timer = setTimeout(() => { infinityWaits = false }, 100)
   }
 
   const hide = () => {
@@ -718,7 +1074,7 @@ $(document).ready(function(){
     columns.concat(bottomRow).forEach(el => { el.style.opacity = 0 })
   }
 
-  const arrivals = watchFor(columns, 10, play, column => { column.style.opacity = "" })
+  const arrivals = watchFor(columns, 10, play, column => { column.style.opacity = "" }, () => listBusy())
 
   const bottomObserver = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return
