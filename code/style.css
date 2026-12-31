@@ -360,6 +360,13 @@ h3 .red {
   opacity: 0;
 }
 
+.arriving:has(.bio) .bio :is(h4, li, img, p),
+.arriving:has(.bio) .experience :is(h4, li, p, .logos),
+.arriving:has(.bio) .details p,
+.arriving:has(.bio) footer > * {
+  opacity: 0;
+}
+
 /* Hidden for a moment when refreshing partway down the homepage (see script.js) */
 .restoring .name,
 .restoring .scroll,
@@ -623,6 +630,11 @@ h4 {
 
 .bio img {
   padding-bottom: 60px;
+  height: auto;
+}
+
+.logos img {
+  height: auto;
 }
 
 .bio p {
