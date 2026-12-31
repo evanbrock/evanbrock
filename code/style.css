@@ -541,6 +541,7 @@ h4 {
 /* Fixed to the window so falling images never make the page longer */
 .content {
   position: fixed;
+  z-index: 1; /* above the text, even while it's animating, and below the logo and moon */
   top: 0;
   right: 0;
   bottom: 0;

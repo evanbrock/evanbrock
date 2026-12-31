@@ -78,17 +78,31 @@
         constructor() {
             // images container
             this.DOM = {content: document.querySelector('.content')};
-            // array of Image objs, one per image element
+            // every image element, in the order they come out
+            this.elements = [...this.DOM.content.querySelectorAll('img')];
+            // array of Image objs, one per image that has downloaded so far
             this.images = [];
-            [...this.DOM.content.querySelectorAll('img')].forEach(img => this.images.push(new Image(img)));
-            // total number of images
-            this.imagesTotal = this.images.length;
+            this.imagesTotal = 0;
+            // true once every image has downloaded
+            this.complete = false;
             // upcoming image index
             this.imgPosition = 0;
             // zIndex value to apply to the upcoming image
             this.zIndexVal = 1;
             // mouse distance required to show the next image
             this.threshold = 50;
+        }
+        // an image has downloaded: put it in its usual place in the order
+        add(el) {
+            const place = img => this.elements.indexOf(img.DOM.el);
+            const next = this.images[this.imgPosition];
+            this.images.push(new Image(el));
+            this.images.sort((a, b) => place(a) - place(b));
+            this.imagesTotal = this.images.length;
+            // carry on from the same image as before
+            if ( next ) this.imgPosition = this.images.indexOf(next);
+        }
+        start() {
             // render the images
             requestAnimationFrame(() => this.render());
         }
@@ -101,10 +115,13 @@
 
             // if the mouse moved more than [this.threshold] then show the next image
             if ( distance > this.threshold ) {
-                this.showNextImage();
+                // while images are still downloading, let each one finish falling before it's used again
+                if ( this.complete || !this.images[this.imgPosition].isActive() ) {
+                    this.showNextImage();
 
-                ++this.zIndexVal;
-                this.imgPosition = this.imgPosition < this.imagesTotal-1 ? this.imgPosition+1 : 0;
+                    ++this.zIndexVal;
+                    this.imgPosition = this.imgPosition < this.imagesTotal-1 ? this.imgPosition+1 : 0;
+                }
                 
                 lastMousePos = mousePos;
             }
@@ -268,11 +285,35 @@
     /***********************************/
     /********** Preload stuff **********/
 
-    // Preload images
-    const preloadImages = () => {
-        return new Promise((resolve, reject) => {
-            imagesLoaded(document.querySelectorAll('.content__img'), resolve);
-        });
+    // Download the images a few at a time, stills before the heavier GIFs, and start
+    // the trail as soon as the first few are in. The rest join as they arrive.
+    const loadTrail = images => {
+        const atOnce = 6;
+        const enoughToStart = 4;
+        const trail = new ImageTrail();
+        const isGif = img => img.dataset.src.endsWith('.gif');
+        const waiting = [...images.filter(img => !isGif(img)), ...images.filter(isGif)];
+        let left = waiting.length;
+        let started = false;
+
+        const loadNext = () => {
+            const img = waiting.shift();
+            if ( !img ) return;
+            const done = () => {
+                left--;
+                if ( img.naturalWidth ) trail.add(img);
+                trail.complete = !left;
+                if ( !started && trail.imagesTotal && (trail.imagesTotal >= enoughToStart || !left) ) {
+                    started = true;
+                    trail.start();
+                }
+                loadNext();
+            };
+            img.addEventListener('load', done, {once: true});
+            img.addEventListener('error', done, {once: true});
+            img.src = img.dataset.src;
+        };
+        for (let i = 0; i < atOnce; i++) loadNext();
     };
     
     const trailImages = [...document.querySelectorAll('.content__img')];
@@ -284,12 +325,6 @@
         new TouchDebris(sources);
     }
     else {
-        trailImages.forEach(img => img.src = img.dataset.src);
-        // And then..
-        preloadImages().then(() => {
-            // Remove the loader
-            document.body.classList.remove('loading');
-            new ImageTrail();
-        });
+        loadTrail(trailImages);
     }
 }
