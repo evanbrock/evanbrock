@@ -373,6 +373,14 @@ h3 .red {
   opacity: 0;
 }
 
+.arriving:has(.work-grid) .work :is(h3, p),
+.arriving:has(.work-grid) .project :is(img, h4, p),
+.arriving:has(.work-grid) .work-list li a,
+.arriving:has(.work-grid) .details p,
+.arriving:has(.work-grid) footer > * {
+  opacity: 0;
+}
+
 .arriving:has(.bio) .bio :is(h4, li, img, p),
 .arriving:has(.bio) .experience :is(h4, li, p, .logos),
 .arriving:has(.bio) .details p,
@@ -470,6 +478,17 @@ h4 {
   text-align: center;
 }
 
+/* Phones: the heading uses the full width and splits evenly, so fewer words end up on lines of their own */
+@media (max-width: 620px) {
+  section.work {
+    width: 100%;
+  }
+
+  .work h3 {
+    text-wrap: balance;
+  }
+}
+
 .archive {
   max-width: 1400px;
   padding-bottom: 100px;
@@ -494,7 +513,7 @@ h4 {
 .project img {
   margin-bottom: 20px;
   outline: 0px solid rgba(91, 114, 226, 0);
-  transition: all 0.3s ease;
+  transition: outline 0.3s ease, outline-offset 0.3s ease;
 }
 
 .project img:hover {
@@ -1317,6 +1336,10 @@ div#opening iframe { left: -1px !important; top: -1px !important; width: calc(10
 div#opening .cover { height: 100%; visibility: visible; }
 .exact .video #opening { visibility: visible; }
 .opening .cover, .exact .video #opening, .closing .video #opening { view-transition-name: shot; }
+.closing.covered .video #opening { view-transition-name: none; }
+.closing.covered .cover { view-transition-name: shot; }
+.late body > :not(.moon) { visibility: hidden; }
+.stand-in { position: fixed; object-fit: cover; pointer-events: none; z-index: 5; view-transition-name: shot; }
 .moon { view-transition-name: moon; }
 ::view-transition-group(*) { animation-duration: .95s; animation-timing-function: cubic-bezier(.65,0,.1,1); }
 ::view-transition-group(title) { z-index: 3; }
@@ -1328,11 +1351,18 @@ div#opening .cover { height: 100%; visibility: visible; }
 ::view-transition-old(shot), ::view-transition-new(shot) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; animation: none; }
 /* Only one picture shows at a time while it grows or shrinks, so no edge of the other can peek out */
 .opening::view-transition-old(shot) { animation: vt-out .15s linear both; }
+.opening.unready::view-transition-old(shot) { animation: none; }
+/* GIFs often start on a dark frame, so the frame you tapped stays on top until the picture has landed */
+.from-grid.gif.opening::view-transition-old(shot), .from-grid.unready.opening::view-transition-old(shot) { z-index: 1; animation: vt-out .3s ease .65s both; }
 .closing::view-transition-new(shot) { animation: vt-in .01s linear .5s both; }
 .closing::view-transition-old(shot) { z-index: 1; animation: vt-out .4s ease .5s both; }
 ::view-transition-old(title), ::view-transition-new(title) { width: 100%; height: 100%; animation-duration: .6s; animation-delay: .2s; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
+
+/* From the Selected Work grid only the picture moves: the titles fade with the rest of their pages */
+.from-grid.opening .project-title li span { view-transition-name: none; }
+.from-grid::view-transition-old(title) { animation: vt-out .3s ease both; }
 
 /* The moon keeps its own quick crossfade, as one picture */
 .switching .moon { view-transition-name: none; }

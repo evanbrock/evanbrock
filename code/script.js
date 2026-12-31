@@ -50,6 +50,7 @@ const projectImages = {
   vice: "images/featured/vice.jpg"
 }
 const here = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "home"
+const isList = here === "home" || here === "work"  // the two pages projects open from
 const canOpen = "onpagereveal" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
 const note = {
   set: (key, value) => { try { sessionStorage.setItem(key, value) } catch (error) {} },
@@ -57,13 +58,13 @@ const note = {
 }
 let openedFrom = note.take("opening"), cameFrom = note.take("closing")
 let wentBack = !!arrival && arrival.type === "back_forward"  // the Back button, not a link to the homepage
-const cameBack = canOpen && here === "home" && wentBack && !!cameFrom
+const cameBack = canOpen && isList && wentBack && !!cameFrom
 
-// Coming back from a project to a homepage the browser kept: everything is simply there, nothing plays again.
+// Coming back from a project to a page the browser kept: everything is simply there, nothing plays again.
 // Works whichever the browser announces first, the page returning or the image folding up.
 let folded = false
 const fromProject = () => {
-  try { return canOpen && here === "home" && (folded || !!sessionStorage.getItem("closing")) } catch (error) { return folded }
+  try { return canOpen && isList && (folded || !!sessionStorage.getItem("closing")) } catch (error) { return folded }
 }
 window.addEventListener("cameback", () => { folded = true })
 window.addEventListener("pagehide", () => { folded = false })
@@ -76,9 +77,28 @@ const settle = transition => {
   window.scrollTo({top: 0, behavior: "instant"})
   transition.finished.catch(() => {}).then(() => {
     history.scrollRestoration = "auto"
-    root.classList.remove("opening", "exact", "centered")
+    root.classList.remove("opening", "exact", "centered", "from-grid", "unready", "gif")
   })
 }
+
+// A still of the picture you tapped goes along to the project, and fills the frame while a big GIF downloads again
+const stillOf = picture => {
+  try {
+    if (!picture || !picture.complete || !picture.naturalWidth) return ""
+    const canvas = document.createElement("canvas"), scale = Math.min(1, 1000 / picture.naturalWidth)
+    canvas.width = Math.round(picture.naturalWidth * scale)
+    canvas.height = Math.round(picture.naturalHeight * scale)
+    canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL("image/jpeg", .85)
+  } catch (error) { return "" }
+}
+const fillWith = (still, picture) => {
+  if (!still || picture.complete) return
+  picture.style.background = `url(${still}) center / cover`
+  picture.addEventListener("load", () => picture.decode().catch(() => {}).then(() => { picture.style.background = "" }), {once: true})
+}
+
+let pictureReady = null  // the wait for the video or full picture, shared if you leave and return before it's over
 
 // Arriving on a project: the image grows into place and holds until the video or picture behind it is ready
 const openProject = (transition, kept) => {
@@ -97,20 +117,29 @@ const openProject = (transition, kept) => {
   const picture = new URL("../" + projectImages[here], location.href).href
   const centered = note.take("centered") === "yes"
   root.classList.toggle("centered", centered)
+  root.classList.toggle("from-grid", note.take("grid") === "yes")
+  root.classList.toggle("gif", picture.endsWith(".gif"))
+  const still = note.take("still")
 
   // The page opens on this very file, so nothing needs to cover it
   if (hero.src === picture) {
     hero.decoding = "sync"
+    fillWith(still, hero)
+    root.classList.toggle("unready", !hero.complete)
     root.classList.add("opening", "exact")
     settle(transition)
     return
   }
 
+  // Coming back quickly can find the last cover still here, and two would cancel the move
+  document.querySelectorAll(".cover").forEach(old => old.remove())
   const cover = new Image()
   cover.className = "cover"
   cover.alt = ""
   cover.decoding = "sync"
   cover.src = picture
+  fillWith(still, cover)
+  root.classList.toggle("unready", !cover.complete)
   if (centered && !cover.complete) {
     // Still downloading: stay clear until it's ready, then fade in, so it never shows as a broken image
     cover.style.cssText = "opacity:0;transition-duration:.25s"
@@ -126,6 +155,7 @@ const openProject = (transition, kept) => {
   // Two sizes of the same GIF: the big one first appears just as the small one starts over, so they stay in step
   const loop = gifLoops[here]
   let began = null
+  if (kept) hero.style.visibility = ""
   if (loop && !kept) {
     hero.style.visibility = "hidden"
     cover.decode().catch(() => {}).then(() => requestAnimationFrame(() => { began = performance.now() }))
@@ -138,9 +168,8 @@ const openProject = (transition, kept) => {
   })
 
   const inside = hero.querySelector("iframe")
-  const ready = new Promise(resolve => {
-    if (kept) resolve()
-    else if (inside) inside.addEventListener("load", () => setTimeout(resolve, 1200))
+  const ready = pictureReady = pictureReady || new Promise(resolve => {
+    if (inside) inside.addEventListener("load", () => setTimeout(resolve, 1200))
     else if (hero.complete) resolve()
     else hero.addEventListener("load", resolve)
     setTimeout(resolve, 7000)
@@ -153,15 +182,60 @@ const openProject = (transition, kept) => {
   })
 }
 
-// Back on the homepage: it folds up beside its title, right where you left it
+// Phones sometimes show a project before its big picture has arrived. Then the picture you tapped
+// holds still where it was, and the same move plays as soon as the page is ready.
+let lateOpening = 0
+const clearLate = () => {
+  lateOpening++
+  root.classList.remove("late")
+  document.querySelectorAll(".stand-in").forEach(old => old.remove())
+}
+const openLate = from => {
+  clearLate()
+  let still = ""
+  try { still = sessionStorage.getItem("still") } catch (error) {}
+  const turn = lateOpening
+  root.classList.add("late")
+  if (from) {
+    const picture = new Image()
+    picture.className = "stand-in"
+    picture.alt = ""
+    picture.decoding = "sync"
+    picture.src = new URL("../" + projectImages[here], location.href).href
+    fillWith(still, picture)
+    picture.style.cssText += `;left:${from[0]}px;top:${from[1]}px;width:${from[2]}px;height:${from[3]}px`
+    root.append(picture)
+  }
+  const go = () => {
+    if (turn !== lateOpening) return
+    if (!document.querySelector("#opening")) return clearLate()
+    const move = document.startViewTransition(() => {
+      if (turn !== lateOpening) return
+      clearLate()
+      openProject(move, false)
+    })
+    move.ready.catch(() => {})
+    move.finished.catch(() => {})
+  }
+  if (document.readyState !== "loading") return go()
+  document.addEventListener("DOMContentLoaded", go, {once: true})
+  setTimeout(() => { if (turn === lateOpening && document.readyState === "loading") clearLate() }, 3000)
+}
+
+// A project's link on the homepage or in the Selected Work grid
+const linkTo = project => document.querySelector(here === "work" ? `.project a[href="../${project}/"]` : `.work-list a[href="${project}/"]`)
+const projectOf = link => link.getAttribute("href").replace(/^\.\.\/|\/$/g, "")
+const spotOf = link => (link.closest(".project") || link).getBoundingClientRect()
+
+// Back on the homepage it folds up beside its title, and on Selected Work into its picture, right where you left it
 const closeProject = (transition, project) => {
-  const link = document.querySelector(`.work-list a[href="${project}/"]`)
+  const link = linkTo(project)
   if (!link) return transition.skipTransition()
   lastClosed = project
   dispatchEvent(new Event("cameback"))
   root.classList.remove("restoring", "intro-waiting", "arriving")
   let place = null
-  try { place = sessionStorage.getItem("place " + project) } catch (error) {}
+  try { place = sessionStorage.getItem("place " + here + " " + project) } catch (error) {}
   if (place !== null) {
     // Hold the title still while the page above it settles, unless you start scrolling
     const start = performance.now()
@@ -169,21 +243,44 @@ const closeProject = (transition, project) => {
     ;["wheel", "touchstart", "keydown"].forEach(type => window.addEventListener(type, () => { holding = false }, {once: true, passive: true}))
     const hold = () => {
       if (!holding) return
-      const off = link.getBoundingClientRect().top - Number(place)
+      const off = spotOf(link).top - Number(place)
       if (Math.abs(off) > 0.5) window.scrollBy({top: off, behavior: "instant"})
       if (performance.now() - start < 500) requestAnimationFrame(hold)
     }
     hold()
   }
+  current = transition
   root.classList.add("closing")
+  root.classList.toggle("from-grid", here === "work")
   nameLink(link)
   transition.finished.catch(() => {}).then(() => {
-    root.classList.remove("closing")
+    if (current !== transition) return  // already on the way somewhere else
+    root.classList.remove("closing", "from-grid")
     unnameLink(link)
   })
 }
 
+// In the grid the picture is already there, so that's what grows. Its title fades with
+// everything else. The hover outline clears first.
+const nameCard = card => {
+  const picture = card.querySelector("img")
+  card.getAnimations({subtree: true}).forEach(animation => animation.cancel())
+  card.querySelectorAll("img, h4, p").forEach(part => { part.style.opacity = "" })
+  picture.style.transition = "none"
+  picture.style.outline = "0px solid rgba(91, 114, 226, 0)"  // not "none", which turns it white on its way back
+  picture.style.viewTransitionName = "shot"
+}
+const unnameCard = card => {
+  const picture = card.querySelector("img")
+  picture.style.viewTransitionName = picture.style.transition = picture.style.outline = ""
+}
+const isNamed = link => {
+  const card = link.closest(".project")
+  return !!(card ? card.querySelector("img") : link).style.viewTransitionName
+}
+
 const nameLink = link => {
+  if (link.closest(".project")) return nameCard(link.closest(".project"))
   const holder = link.querySelector(".thumb"), thumb = holder && holder.firstChild
   link.style.viewTransitionName = "title"
   if (!thumb) return
@@ -205,6 +302,7 @@ const nameLink = link => {
   thumb.style.viewTransitionName = "shot"
 }
 const unnameLink = link => {
+  if (link.closest(".project")) return unnameCard(link.closest(".project"))
   const holder = link.querySelector(".thumb"), thumb = holder && holder.firstChild
   link.style.viewTransitionName = ""
   if (!thumb) return
@@ -216,11 +314,25 @@ const unnameLink = link => {
   thumb.style.transition = thumb.style.opacity = thumb.style.clipPath = thumb.style.transform = ""
 }
 
+let current = null, leaving = false
+const tidy = () => document.querySelectorAll(".work-list li a, .project > a").forEach(link => { if (isNamed(link)) unnameLink(link) })
+
 const leaveFor = (link, project) => {
+  // Works even if the last move is still playing
+  current = null
+  leaving = true
+  tidy()
+  root.classList.remove("closing", "from-grid")
   note.set("opening", project)
-  note.set("place " + project, link.getBoundingClientRect().top)
+  note.set("place " + here + " " + project, spotOf(link).top)
+  note.set("grid", here === "work" ? "yes" : "")
   nameLink(link)
-  note.set("centered", root.classList.contains("centered") ? "yes" : "")
+  const centered = root.classList.contains("centered")
+  note.set("centered", centered ? "yes" : "")
+  // Where the picture is on screen, in case the project has to pick up the move late
+  const picture = (link.closest(".project") || link).querySelector("img"), box = picture && !centered && picture.getBoundingClientRect()
+  note.set("still", box ? stillOf(picture) : "")
+  note.set("from", box ? JSON.stringify([box.left, box.top, box.width, box.height]) : "")
 }
 
 // The Forward button: find the project it leads to, and open it from its title just like a click
@@ -231,28 +343,31 @@ const goForward = event => {
   const project = going && going.entry && going.entry.url
     ? new URL(going.entry.url).pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop()
     : lastClosed  // browsers that don't say where they're going: the project you just came back from
-  const link = projectImages[project] && document.querySelector(`.work-list a[href="${project}/"]`)
-  if (!link || link.style.viewTransitionName) return
-  const box = link.getBoundingClientRect()
+  const link = projectImages[project] && linkTo(project)
+  if (!link || (leaving && !going)) return
+  const box = spotOf(link)
   if (box.bottom > 0 && box.top < innerHeight) leaveFor(link, project)
 }
 
 if (canOpen) {
   document.addEventListener("click", event => {
-    const link = event.target.closest(".hero ~ *, .work-list a") && event.target.closest(".work-list li a")
-    if (here !== "home" || !link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    const project = link.getAttribute("href").replace("/", "")
+    const link = event.target.closest(here === "work" ? ".project a" : ".work-list li a")
+    if (!isList || !link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const project = projectOf(link)
     if (!projectImages[project]) return
     leaveFor(link, project)
   })
   window.addEventListener("pageswap", event => {
     if (event.viewTransition) event.viewTransition.ready.catch(() => {})
-    if (here === "home") return goForward(event)
+    if (isList) return goForward(event)
     if (!projectImages[here]) return
     note.set("closing", here)
     const hero = document.querySelector("#opening"), title = document.querySelector(".project-title li")
     if (!hero || !title) return
     if (!title.querySelector("span")) title.innerHTML = `<span style="display:inline-block">${title.innerHTML}</span>`
+    // If the opening move is still playing, let go of it first. A picture still covering the page is the one that shrinks.
+    root.classList.remove("opening", "exact", "centered", "from-grid")
+    root.classList.toggle("covered", hero.matches("img") && !!document.querySelector(".cover"))
     const box = hero.getBoundingClientRect()
     if (box.bottom > 80 && box.top < innerHeight) root.classList.add("closing")
   })
@@ -260,23 +375,32 @@ if (canOpen) {
     // A page kept for the Back button doesn't run its scripts again, so check the notes here too
     openedFrom = openedFrom || note.take("opening")
     cameFrom = cameFrom || note.take("closing")
-    const opening = openedFrom === here, closing = here === "home" && wentBack && cameFrom
-    const kept = revealed
+    const opening = openedFrom === here, closing = isList && wentBack && cameFrom
+    const kept = revealed, clicked = !wentBack
+    clearLate()
+    const from = opening ? JSON.parse(note.take("from") || "null") : null
     revealed = true
     wentBack = true  // from here on, this page can only reappear by going Back or Forward
     const project = cameFrom
     openedFrom = cameFrom = null
-    root.classList.remove("closing", "opening", "exact")
-    const tidy = () => document.querySelectorAll(".work-list li a").forEach(link => { if (link.style.viewTransitionName) unnameLink(link) })
-    if (!event.viewTransition) return tidy()
+    current = null
+    leaving = false
+    root.classList.remove("closing", "opening", "exact", "from-grid", "covered", "unready", "gif")
+    tidy()
+    const late = opening && projectImages[here] && !document.querySelector("#opening")
+    if (!event.viewTransition) {
+      if (opening && clicked && projectImages[here]) openLate(from)
+      return
+    }
     event.viewTransition.ready.catch(() => {})
     event.viewTransition.finished.catch(() => {})
+    if (late) {
+      event.viewTransition.skipTransition()
+      return openLate(from)
+    }
     if (opening && projectImages[here]) openProject(event.viewTransition, kept)
     else if (closing) closeProject(event.viewTransition, project)
-    else {
-      event.viewTransition.skipTransition()
-      tidy()
-    }
+    else event.viewTransition.skipTransition()
   })
 }
 
@@ -606,7 +730,7 @@ let introBusy = () => false, listBusy = () => false
 // bottomEdge is how far up the screen (in %) they start while scrolling. Once the page is still, anything
 // at least half visible starts too, so nothing is missing at the bottom of the screen.
 // amount says how much of an element has to be on screen, 0 to 1. With skip, a flick shows elements without playing them.
-const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3, skip = true) => {
+const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3, skip = true, still = () => 0.5) => {
   let waiting = [], inView = [], timer = null, resting = null
   const visible = element => {  // how much of its text is on screen, 0 to 1
     const box = element.getBoundingClientRect(), style = getComputedStyle(element)
@@ -628,7 +752,7 @@ const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3, sk
   }
   const atRest = () => {
     if (!waiting.length || root.classList.contains("restoring")) return
-    waiting.forEach(element => { if (!inView.includes(element) && visible(element) >= 0.5) inView.push(element) })
+    waiting.forEach(element => { if (!inView.includes(element) && visible(element) >= still(element)) inView.push(element) })
     playNext()
   }
   const waitForRest = () => {
@@ -963,6 +1087,141 @@ $(document).ready(function(){
 
 $(document).ready(function(){
   $(".year").text(new Date().getFullYear())
+})
+
+/* SELECTED WORK PAGE */
+
+// The heading rises word by word and the years follow. Then each project's picture uncovers from the top down,
+// left then right, with its title fading up as the picture lands.
+$(document).ready(function(){
+  const grid = document.querySelector(".work-grid")
+  if (!arriving || cameBack || !grid) return
+
+  // Settings, in milliseconds
+  const wordGap = 60      // between words of the heading
+  const yearsAfter = 160  // from its last word to the years
+  const gridAfter = 350   // from the years to the first project
+  const besideGap = 100   // between projects side by side
+  const belowGap = 200    // from one row to the next
+  const pictureLength = 700
+  const titleAfter = 380  // from a picture starting to its title
+  const patience = 2500   // how long to wait for a slow picture before showing as much of it as there is
+
+  const heading = document.querySelector(".work h3"), years = document.querySelector(".work p"), headingHTML = heading.innerHTML
+  const cards = [...grid.querySelectorAll(".project")], last = document.querySelector(".work-list li")
+  const elements = [heading, years, ...cards, last]
+  const parts = element => cards.includes(element) ? [...element.querySelectorAll("img, h4, p")] : [element === last ? element.querySelector("a") : element]
+  let running = [], late = new Set(), next = -Infinity, lastCard = null, visit = 0
+
+  const show = element => {
+    late.delete(element)
+    parts(element).forEach(part => { part.style.opacity = "" })
+  }
+  const hide = () => elements.forEach(element => parts(element).forEach(part => { part.style.opacity = 0 }))
+
+  const run = (element, frames, delay, duration, easing) => {
+    const animation = element.animate(frames, {fill: "both", delay, duration, easing})
+    running.push(animation)
+    animation.finished.then(() => animation.cancel(), () => {})
+  }
+  const fadeUp = (element, delay, distance) => {
+    element.style.opacity = ""
+    run(element, [{opacity: 0, transform: `translateY(${distance}px)`}, {opacity: 1, transform: "translateY(0)"}], delay, 750, "cubic-bezier(.22,1,.36,1)")
+  }
+
+  // The picture settles back as it uncovers. The edges are trimmed to match, so it never spills out of its frame.
+  const curve = (x1, y1, x2, y2) => x => {
+    const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+    let low = 0, high = 1
+    for (let i = 0; i < 20; i++) at(x1, x2, (low + high) / 2) < x ? low = (low + high) / 2 : high = (low + high) / 2
+    return at(y1, y2, low)
+  }
+  const opening = curve(.65, 0, .15, 1), settling = curve(.3, 0, .1, 1), settleLength = pictureLength + 250
+  const uncover = Array.from({length: 49}, (_, i) => {
+    const time = i / 48, scale = 1.1 - 0.1 * settling(time)
+    const trim = (1 - 1 / scale) / 2 * 100, open = opening(Math.min(time * settleLength / pictureLength, 1))
+    return {transform: `scale(${scale.toFixed(5)})`, clipPath: `inset(${trim.toFixed(3)}% ${trim.toFixed(3)}% ${(trim + (100 - 2 * trim) * (1 - open)).toFixed(3)}% ${trim.toFixed(3)}%)`}
+  })
+
+  const loaded = picture => new Promise(resolve => {
+    picture.decode().then(resolve, resolve)
+    setTimeout(() => {
+      if (picture.naturalWidth) return resolve()
+      picture.addEventListener("load", resolve)
+      picture.addEventListener("error", resolve)
+    }, patience)
+  })
+  const playCard = (card, start) => {
+    const [picture, ...text] = parts(card), thisVisit = visit
+    const wait = () => Math.max(start - performance.now(), 0)
+    const reveal = () => {
+      if (thisVisit !== visit || !late.delete(card)) return
+      picture.style.opacity = ""
+      if (picture.getBoundingClientRect().bottom > 0) run(picture, uncover, wait(), settleLength, "linear")
+    }
+    late.add(card)
+    text.forEach(part => fadeUp(part, wait() + titleAfter, 14))
+    loaded(picture).then(reveal)
+  }
+
+  const play = element => {
+    const now = performance.now()
+    if (cards.includes(element)) {
+      const beside = lastCard && lastCard.offsetTop === element.offsetTop
+      const start = Math.max(now, next - (beside ? belowGap - besideGap : 0))
+      next = start + belowGap
+      lastCard = element
+      return playCard(element, start)
+    }
+    const start = Math.max(now, next), delay = start - now
+    if (element === heading) {
+      show(heading)
+      heading.replaceChildren(...heading.textContent.trim().split(/(\s+)/).map(part => part.trim() ? wrap(part, "") : " "))
+      const edges = [...heading.children], words = edges.flatMap((edge, i) => rise(edge.firstChild, delay + i * wordGap))
+      running.push(...words)
+      next = start + (edges.length - 1) * wordGap + yearsAfter
+      Promise.all(words.map(animation => animation.finished)).then(() => { heading.innerHTML = headingHTML }, () => {})
+      return
+    }
+    fadeUp(parts(element)[0], delay, element === years ? 14 : 18)
+    next = start + (element === years ? gridAfter : belowGap)
+  }
+
+  // A picture peeking in at the bottom of the screen counts as in view, so there's never an empty space waiting for a scroll
+  const isCard = element => cards.includes(element)
+  const arrivals = watchFor(elements, 8, play, show, () => false, element => isCard(element) ? 0.15 : 0.3, true, element => isCard(element) ? 0.03 : 0.5)
+  listBusy = () => arrivals.lining() || performance.now() < next + 200
+  whileRushing.push(() => late.forEach(show))
+
+  // Wait for the font, so the words don't change shape partway through
+  const arrive = () => {
+    const thisVisit = visit
+    const font = document.fonts.load("64px monumentextended-regular"), wait = new Promise(resolve => setTimeout(resolve, 1200))
+    Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(() => { if (thisVisit === visit) arrivals.start() })
+  }
+  const simplyThere = () => {
+    visit++
+    arrivals.stop()
+    elements.forEach(show)
+  }
+  hide()
+  arrive()
+  window.addEventListener("cameback", simplyThere)
+
+  // Play again when coming back with the Back button, unless it's from a project
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    visit++
+    arrivals.stop()
+    running.forEach(animation => animation.cancel())
+    running = []
+    late.clear()
+    next = -Infinity
+    lastCard = null
+    heading.innerHTML = headingHTML
+    hide()
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) fromProject() ? simplyThere() : arrive() })
 })
 
 /* INFO PAGE */
@@ -1364,14 +1623,14 @@ $(document).ready(function(){
   window.addEventListener("pageshow", event => { if (event.persisted) observer.observe(svg) })
 })
 
-/* FOOTER (homepage, Info + debris) */
+/* FOOTER (every page that animates in) */
 
 // Each time you arrive at the page: each line draws and its text rises beneath it. Then the infinity graphic
 // and Back to top fade up together, and the infinity graphic fans out.
 $(document).ready(function(){
   const section = document.querySelector(".details")
   const bottom = document.querySelector("footer")
-  if (!arriving || !document.querySelector(".hero, .bio, .debris") || !section || !bottom) return root.classList.remove("arriving")
+  if (!arriving || !document.querySelector(".hero, .bio, .debris, .work-grid") || !section || !bottom) return root.classList.remove("arriving")
 
   // Settings, in milliseconds
   const columnGap = 90    // between columns, side by side
