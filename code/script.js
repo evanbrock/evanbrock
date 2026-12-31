@@ -503,6 +503,46 @@ const rise = (word, delay) => [
   word.animate([{opacity: 0}, {opacity: 1}], {fill: "both", delay, duration: 420, easing: "ease-out"})
 ]
 
+/* MAIN NAV */
+
+// Home, Selected Work and Info rise into place one by one, on the first page of a visit only. After that the
+// nav is simply there, until the tab is closed.
+let navFirst = false
+try {
+  navFirst = arriving && !sessionStorage.getItem("visited")
+  sessionStorage.setItem("visited", "yes")
+} catch (error) {}
+root.classList.toggle("nav-waiting", navFirst)  // hides the nav before the page draws, see style.css
+
+// The page's own opening text waits for this, so the nav leads
+const navLeads = !navFirst ? Promise.resolve() : new Promise(resolve => {
+  const gap = 240   // milliseconds between lines
+  const lead = 700  // milliseconds from the nav starting to the text below it
+
+  $(document).ready(function(){
+    const play = () => {
+      root.classList.remove("nav-waiting")
+      setTimeout(resolve, lead)
+      if (window.scrollY > 20) return
+      document.querySelectorAll("header nav li").forEach((line, i) => {
+        const link = line.querySelector("a")
+        if (!link) return
+        line.style.clipPath = `inset(0 -.35em ${getComputedStyle(line).paddingBottom})`
+        const moving = rise(link, i * gap)
+        Promise.all(moving.map(animation => animation.finished)).then(() => {
+          moving.forEach(animation => animation.cancel())
+          line.style.clipPath = ""
+        }, () => {})
+      })
+    }
+    // Wait for the font, so the words don't change shape partway through
+    const font = document.fonts.load("18px neuemontreal-regular"), wait = new Promise(done => setTimeout(done, 1200))
+    Promise.race([font, wait]).then(play, play)
+  })
+})
+
+/* SECTIONS IN ORDER */
+
 // The sections take turns down the page: each waits while the one above it is on screen and still arriving
 let introBusy = () => false, listBusy = () => false
 
@@ -741,7 +781,7 @@ $(document).ready(function(){
 
   // Wait for the font, so the words don't change shape partway through
   const wait = new Promise(resolve => setTimeout(resolve, 1200))
-  Promise.race([font, wait]).then(() => check(1, 0), () => check(1, 0))
+  Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(() => check(1, 0))
 
   // Browsers can keep the page as you left it for the Back button, so get it ready to play again
   window.addEventListener("pagehide", event => {
@@ -1023,7 +1063,7 @@ $(document).ready(function(){
   const arrive = () => {
     const thisVisit = visit, start = () => { if (thisVisit === visit) arrivals.start() }
     const font = document.fonts.load("36px neuemontreal-bold"), wait = new Promise(resolve => setTimeout(resolve, 1200))
-    Promise.race([font, wait]).then(start, start)
+    Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(start)
   }
   hide()
   arrive()

@@ -278,9 +278,12 @@ footer a img {
   transition: all 0.3s;
 }
 
-footer a:hover img {
-  opacity: 1;
-  top: -10px;
+/* Only with a mouse: on phones, showing the arrow would use up the first tap */
+@media (hover: hover) and (pointer: fine) {
+  footer a:hover img {
+    opacity: 1;
+    top: -10px;
+  }
 }
 
 .video {
@@ -357,6 +360,10 @@ h3 .red {
 .arriving:has(.hero) .work-list li a,
 .arriving:has(.hero) .details p,
 .arriving:has(.hero) footer > * {
+  opacity: 0;
+}
+
+.nav-waiting header nav li {
   opacity: 0;
 }
 
