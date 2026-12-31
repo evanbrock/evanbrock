@@ -92,6 +92,35 @@ const stillOf = picture => {
     return canvas.toDataURL("image/jpeg", .85)
   } catch (error) { return "" }
 }
+// On phones the homepage shows no pictures, so the projects that open on a big GIF get a small still, fetched as the list gets close
+const stills = {}
+const fetchStills = () => ["learner", "thevault", "investing", "nyy"].forEach(project => {
+  if (stills[project]) return
+  stills[project] = new Image()
+  stills[project].src = `images/stills/${project}.jpg`
+})
+// The still is only a backup: it lies over the GIF while that loads, and the GIF takes over the moment it can play, even mid-move
+const backUp = (still, gif) => {
+  const box = document.createElement("div"), layer = new Image(), start = performance.now()
+  box.className = "cover"
+  gif.className = ""
+  layer.className = "still"
+  layer.alt = ""
+  layer.decoding = "sync"
+  layer.src = still
+  box.append(gif, layer)
+  // Whichever comes first: phones can be slow to say a GIF is "decoded" long after it can play
+  new Promise(resolve => {
+    if (gif.complete) resolve()
+    gif.addEventListener("load", resolve, {once: true})
+    gif.decode().then(resolve, () => {})
+  }).then(() => {
+    if (performance.now() - start < 120) return layer.remove()  // ready before anything showed
+    layer.style.opacity = 0
+    setTimeout(() => layer.remove(), 400)
+  })
+  return box
+}
 const fillWith = (still, picture) => {
   if (!still || picture.complete) return
   picture.style.background = `url(${still}) center / cover`
@@ -122,7 +151,8 @@ const openProject = (transition, kept) => {
   const still = note.take("still")
 
   // The page opens on this very file, so nothing needs to cover it
-  if (hero.src === picture) {
+  const backup = centered && still
+  if (hero.src === picture && (hero.complete || !backup)) {
     hero.decoding = "sync"
     fillWith(still, hero)
     root.classList.toggle("unready", !hero.complete)
@@ -133,17 +163,18 @@ const openProject = (transition, kept) => {
 
   // Coming back quickly can find the last cover still here, and two would cancel the move
   document.querySelectorAll(".cover").forEach(old => old.remove())
-  const cover = new Image()
-  cover.className = "cover"
-  cover.alt = ""
-  cover.decoding = "sync"
-  cover.src = picture
-  fillWith(still, cover)
-  root.classList.toggle("unready", !cover.complete)
-  if (centered && !cover.complete) {
+  const image = new Image()
+  image.className = "cover"
+  image.alt = ""
+  image.decoding = "sync"
+  image.src = picture
+  const cover = backup && !image.complete ? backUp(still, image) : image
+  if (cover === image) fillWith(still, image)
+  root.classList.toggle("unready", !image.complete)
+  if (centered && cover === image && !image.complete) {
     // Still downloading: stay clear until it's ready, then fade in, so it never shows as a broken image
     cover.style.cssText = "opacity:0;transition-duration:.25s"
-    cover.decode().then(() => { cover.style.opacity = 1; setTimeout(() => { cover.style.transitionDuration = "" }, 300) }).catch(() => {})
+    image.decode().then(() => { cover.style.opacity = 1; setTimeout(() => { cover.style.transitionDuration = "" }, 300) }).catch(() => {})
   }
   if (hero.matches("img")) {
     cover.style.height = hero.getBoundingClientRect().height + "px"
@@ -158,7 +189,7 @@ const openProject = (transition, kept) => {
   if (kept) hero.style.visibility = ""
   if (loop && !kept) {
     hero.style.visibility = "hidden"
-    cover.decode().catch(() => {}).then(() => requestAnimationFrame(() => { began = performance.now() }))
+    image.decode().catch(() => {}).then(() => requestAnimationFrame(() => { began = performance.now() }))
   }
   const inStep = () => new Promise(resolve => {
     if (!loop || kept) return resolve()
@@ -331,7 +362,7 @@ const leaveFor = (link, project) => {
   note.set("centered", centered ? "yes" : "")
   // Where the picture is on screen, in case the project has to pick up the move late
   const picture = (link.closest(".project") || link).querySelector("img"), box = picture && !centered && picture.getBoundingClientRect()
-  note.set("still", box ? stillOf(picture) : "")
+  note.set("still", box ? stillOf(picture) : centered ? stillOf(stills[project]) : "")
   note.set("from", box ? JSON.stringify([box.left, box.top, box.width, box.height]) : "")
 }
 
@@ -411,6 +442,15 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!thumbs.length) return
   const picture = thumb => projectImages[thumb.closest("a").getAttribute("href").replace("/", "")]
   const load = thumb => { if (!thumb.src) thumb.src = picture(thumb) }
+
+  if ("IntersectionObserver" in window && (innerWidth < 1100 || !window.matchMedia("(hover: hover)").matches)) {
+    const close = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      close.disconnect()
+      fetchStills()
+    }, {rootMargin: "900px 0px"})
+    close.observe(list)
+  }
 
   // Fetched as the list gets close, one at a time with the GIFs last, and only where there's a mouse
   if (window.matchMedia("(any-hover: hover)").matches && "IntersectionObserver" in window) {

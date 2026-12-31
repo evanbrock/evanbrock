@@ -1338,6 +1338,9 @@ div#opening .cover { height: 100%; visibility: visible; }
 .opening .cover, .exact .video #opening, .closing .video #opening { view-transition-name: shot; }
 .closing.covered .video #opening { view-transition-name: none; }
 .closing.covered .cover { view-transition-name: shot; }
+div.cover { overflow: hidden; }
+div.cover img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+div.cover .still { transition: opacity .3s ease; }
 .late body > :not(.moon) { visibility: hidden; }
 .stand-in { position: fixed; object-fit: cover; pointer-events: none; z-index: 5; view-transition-name: shot; }
 .moon { view-transition-name: moon; }
