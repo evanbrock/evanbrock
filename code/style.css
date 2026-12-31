@@ -367,6 +367,12 @@ h3 .red {
   opacity: 0;
 }
 
+.arriving:has(.debris) .debris :is(p, li),
+.arriving:has(.debris) .details p,
+.arriving:has(.debris) footer > * {
+  opacity: 0;
+}
+
 .arriving:has(.bio) .bio :is(h4, li, img, p),
 .arriving:has(.bio) .experience :is(h4, li, p, .logos),
 .arriving:has(.bio) .details p,
@@ -607,7 +613,21 @@ h4 {
   text-align: center;
 }
 
+/* Phones need the full width, or "assorted" and "debris" end up on lines of their own */
+@media (max-width: 620px) {
+  .project-wrapper .debris {
+    width: 100%;
+  }
+}
+
+/* Each sentence starts its own line, and no line is left with a word on its own */
+.debris p span {
+  display: block;
+  text-wrap: balance;
+}
+
 .debris li {
+  text-wrap: balance;
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
