@@ -306,6 +306,7 @@ footer a img {
 /* INDEX CODE */
 
 .name {
+  position: relative;
   margin: 0 -40px !important;
   padding-top: 50px;
   padding-bottom: 40px;
@@ -367,6 +368,10 @@ h3 .red {
   opacity: 0;
 }
 
+.name-waiting :is(.name, .scroll) {
+  opacity: 0;
+}
+
 .arriving:has(.debris) .debris :is(p, li),
 .arriving:has(.debris) .details p,
 .arriving:has(.debris) footer > * {
@@ -385,6 +390,15 @@ h3 .red {
 .arriving:has(.bio) .experience :is(h4, li, p, .logos),
 .arriving:has(.bio) .details p,
 .arriving:has(.bio) footer > * {
+  opacity: 0;
+}
+
+.arriving:has(.arrives) .project-title h4,
+.arriving:has(.arrives) .project-details :is(ul, p, blockquote),
+.arriving:has(.arrives) .work-list :is(h4, img, .video_additional, .more),
+.arriving.direct:has(.arrives) :is(.project-title li, #opening),
+.arriving:has(.arrives) .details p,
+.arriving:has(.arrives) footer > * {
   opacity: 0;
 }
 
@@ -828,6 +842,32 @@ h4 {
   padding-left: 40px;
 }
 
+/* Pictures that know their size hold their space while they load, and never grow past their own size */
+.work-list {
+  --side: 40px;
+}
+
+.work-list img[width] {
+  box-sizing: content-box;
+  max-width: calc(100% - 2 * var(--side));
+  height: auto;
+}
+
+/* Two pictures side by side */
+.pair {
+  display: flex;
+  gap: 40px;
+  padding: 0 40px 80px;
+}
+
+.work-list .pair img {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+}
+
 .more {
   display: flex;
   justify-content: space-between;
@@ -881,6 +921,15 @@ h4 {
     padding-bottom: 40px;
     padding-right: 20px;
     padding-left: 20px;
+  }
+
+  .work-list {
+    --side: 20px;
+  }
+
+  .pair {
+    gap: 20px;
+    padding: 0 20px 40px;
   }
 
   .video_additional {
@@ -946,6 +995,15 @@ h4 {
     padding-bottom: 30px;
     padding-right: 15px;
     padding-left: 15px;
+  }
+
+  .work-list {
+    --side: 15px;
+  }
+
+  .pair {
+    gap: 15px;
+    padding: 0 15px 30px;
   }
 
   .video_additional {
@@ -1033,6 +1091,15 @@ h4 {
   }
 
   .work-list img {
+    padding-right: 0px;
+    padding-left: 0px;
+  }
+
+  .work-list {
+    --side: 0px;
+  }
+
+  .pair {
     padding-right: 0px;
     padding-left: 0px;
   }

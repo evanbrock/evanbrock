@@ -58,6 +58,7 @@ const note = {
 }
 let openedFrom = note.take("opening"), cameFrom = note.take("closing")
 let wentBack = !!arrival && arrival.type === "back_forward"  // the Back button, not a link to the homepage
+const clickedIn = canOpen && openedFrom === here  // a project opened from one of the lists
 const cameBack = canOpen && isList && wentBack && !!cameFrom
 
 // Coming back from a project to a page the browser kept: everything is simply there, nothing plays again.
@@ -668,6 +669,7 @@ $(document).ready(function(){
 // Everything below plays as you reach it, each time you arrive at the page. Anything already above you,
 // say after a refresh partway down, is simply there.
 const arriving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && "animate" in Element.prototype && "IntersectionObserver" in window
+root.classList.toggle("direct", arriving && !clickedIn)  // a project reached some other way plays its title and picture too
 root.classList.toggle("arriving", arriving && !cameBack)  // hides the list and footer before the page draws, see style.css
 
 // Each word sits behind its own invisible edge, which it rises from
@@ -774,7 +776,8 @@ const watchFor = (elements, bottomEdge, play, show, busy, amount = () => 0.3, sk
   let waiting = [], inView = [], timer = null, resting = null
   const visible = element => {  // how much of its text is on screen, 0 to 1
     const box = element.getBoundingClientRect(), style = getComputedStyle(element)
-    const top = box.top + parseFloat(style.paddingTop), bottom = box.bottom - parseFloat(style.paddingBottom)
+    let top = box.top + parseFloat(style.paddingTop), bottom = box.bottom - parseFloat(style.paddingBottom)
+    if (bottom - top < 1) ({top, bottom} = box)  // a video's frame is nothing but padding, so count all of it
     return Math.max(Math.min(bottom, window.innerHeight) - Math.max(top, 0), 0) / Math.max(bottom - top, 1)
   }
   const done = element => {
@@ -882,6 +885,110 @@ const breakLines = heading => {
   for (let i = next[0]; i < count; i = next[i]) starts.push(pieces[i])
   starts.reverse().forEach(({node, at}) => (at ? node.splitText(at) : node).before(document.createElement("br")))
 }
+
+/* THE NAME (homepage) */
+
+// EVAN BROCK rises into place letter by letter, each line from behind its own invisible edge. After the nav and
+// before the intro text, each time you arrive at the top of the page.
+const nameLetters = [
+  "M396.525 29.2V0.399986H183.405V202H396.525V173.2H217.965V115.6H396.525V86.8H217.965V29.2H396.525Z",
+  "M651.857 0.399986L552.785 170.032L453.713 0.399986H413.681L532.625 202H572.945L691.889 0.399986H651.857Z",
+  "M856.929 202H895.233L775.713 0.399986H736.545L617.025 202H655.329L683.841 154.192H828.417L856.929 202ZM700.833 125.392L756.129 32.08L811.425 125.392H700.833Z",
+  "M1137.9 0.399986V168.88L962.51 0.399986H912.686V202H947.246V33.52L1122.64 202H1172.46V0.399986H1137.9Z",
+  "M223.217 334.864C233.873 324.208 239.057 309.808 239.057 294.544C239.057 265.456 224.945 240.4 179.153 240.4H0.592501V442H184.913C230.705 442 250.577 418.384 250.577 383.824C250.577 359.056 240.497 343.792 223.217 334.864ZM35.1525 269.2H170.513C189.521 269.2 204.497 269.2 204.497 297.424C204.497 325.648 189.521 325.648 170.801 325.648H170.513H35.1525V269.2ZM182.033 413.2H35.1525V354.448H182.033C201.041 354.448 216.017 354.448 216.017 383.824C216.017 413.2 201.041 413.2 182.033 413.2Z",
+  "M508.989 311.824C508.989 266.896 477.597 240.4 431.805 240.4H273.405V442H307.965V383.248H420.861L457.149 442H497.469L458.877 379.792C489.693 371.152 508.989 347.248 508.989 311.824ZM307.965 269.2H417.405C439.293 269.2 474.429 269.2 474.429 311.824C474.429 354.448 439.293 354.448 417.405 354.448H307.965V269.2Z",
+  "M655.714 444.88C744.13 444.88 782.434 405.136 782.434 340.912C782.434 276.976 744.13 237.52 655.714 237.52C567.01 237.52 528.994 276.688 528.994 340.912C528.994 405.424 567.01 444.88 655.714 444.88ZM655.714 416.08C594.37 416.08 563.554 397.072 563.554 340.912C563.554 285.04 594.082 266.32 655.714 266.32C717.346 266.32 747.874 285.328 747.874 340.912C747.874 396.784 717.058 416.08 655.714 416.08Z",
+  "M805.744 340.912C805.744 405.424 843.76 444.88 932.464 444.88C1012.53 444.88 1051.7 412.048 1058.32 358.192H1023.47C1017.42 400.816 984.016 416.08 932.464 416.08C874 416.08 840.304 397.072 840.304 340.912C840.304 285.04 873.712 266.32 932.464 266.32C984.304 266.32 1017.42 281.296 1023.47 323.632H1058.03C1051.7 270.064 1012.53 237.52 932.464 237.52C843.76 237.52 805.744 276.688 805.744 340.912Z",
+  "M1358.42 240.4H1300.82L1118.81 363.952V240.4H1084.25V442H1118.81V403.12L1204.92 344.656L1310.62 442H1358.42L1232.28 325.936L1358.42 240.4Z"
+]
+root.classList.toggle("name-waiting", arriving && !cameBack && !root.classList.contains("restoring"))  // hides it before the page draws, see style.css
+
+let nameLeads = Promise.resolve()  // the intro text waits for this
+
+$(document).ready(function(){
+  const hero = document.querySelector(".hero"), graphic = document.querySelector(".scroll")
+  if (!hero || !arriving) return root.classList.remove("name-waiting")
+
+  const lead = 550  // milliseconds from the name starting to the text below it
+  let running = [], stand = null, turn = 0
+
+  const make = (name, attributes, parent) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", name)
+    for (const key in attributes) element.setAttribute(key, attributes[key])
+    parent.append(element)
+    return element
+  }
+
+  // Everything in place, with the original picture back
+  const finish = () => {
+    turn++
+    running.forEach(animation => animation.cancel())
+    running = []
+    if (stand) stand.remove()
+    stand = null
+    hero.style.visibility = ""
+    root.classList.remove("name-waiting")
+  }
+
+  const start = () => {
+    finish()
+    // A copy made of separate letters stands in for the picture while it moves
+    const mine = stand = document.createElement("div")
+    mine.style.cssText = `position:absolute;left:${hero.offsetLeft}px;top:${hero.offsetTop}px;width:${hero.offsetWidth}px;height:${hero.offsetHeight}px;pointer-events:none`
+    const svg = make("svg", {viewBox: "0 0 1359 445", width: "100%", height: "100%", "aria-hidden": "true"}, mine)
+    svg.style.display = "block"
+    const lines = [[-3, 208], [234, 214]].map(([y, height], n) => {
+      make("rect", {x: -30, y, width: 1419, height}, make("clipPath", {id: "name-line-" + n}, svg))
+      return make("g", {"clip-path": `url(#name-line-${n})`}, svg)
+    })
+    hero.after(mine)
+    hero.style.visibility = "hidden"
+
+    nameLetters.forEach((d, i) => {
+      const line = i < 4 ? 0 : 1
+      running.push(make("path", {d, fill: "var(--ink)"}, lines[line]).animate(
+        [{transform: "translateY(218px)"}, {transform: "translateY(0px)"}],
+        {fill: "both", delay: (i - line * 4) * 35 + line * 90, duration: 1100, easing: "cubic-bezier(.16,1,.3,1)"}))
+    })
+    if (graphic) running.push(graphic.animate([{opacity: 0}, {opacity: 1}], {fill: "both", delay: 700, duration: 500, easing: "ease-out"}))
+
+    // It leans toward the mouse just as the picture does, so nothing jumps when the picture takes over
+    const follow = () => {
+      if (stand !== mine) return
+      mine.style.transform = hero.style.transform
+      requestAnimationFrame(follow)
+    }
+    follow()
+
+    const thisTurn = turn
+    Promise.all(running.map(animation => animation.finished)).then(() => { if (turn === thisTurn) finish() }, () => {})
+  }
+
+  const arrive = () => {
+    nameLeads = navLeads.then(() => hero.decode().catch(() => {})).then(() => {
+      if (!root.classList.contains("name-waiting")) return
+      if (window.scrollY > window.innerHeight * 0.5) return finish()
+      start()
+      return new Promise(resolve => setTimeout(resolve, lead))
+    })
+  }
+  if (root.classList.contains("name-waiting")) arrive()
+
+  window.addEventListener("cameback", finish)
+  whileRushing.push(finish)
+
+  // Browsers can keep the page as you left it for the Back button, so get it ready to play again
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    finish()
+    if (window.scrollY < window.innerHeight * 0.5) root.classList.add("name-waiting")
+  })
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return
+    if (fromProject()) finish()
+    else if (root.classList.contains("name-waiting")) arrive()
+  })
+})
 
 /* INTRO TEXT (homepage) */
 
@@ -1010,7 +1117,7 @@ $(document).ready(function(){
 
   // Wait for the font, so the words don't change shape partway through
   const wait = new Promise(resolve => setTimeout(resolve, 1200))
-  Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(() => check(1, 0))
+  Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(() => nameLeads).then(() => check(1, 0))
 
   // Browsers can keep the page as you left it for the Back button, so get it ready to play again
   window.addEventListener("pagehide", event => {
@@ -1030,7 +1137,7 @@ $(document).ready(function(){
     if (!event.persisted) return
     if (size() !== lastSize) setLines()
     if (fromProject()) simplyThere()
-    else check(1, 0)
+    else nameLeads.then(() => check(1, 0))
   })
 })
 
@@ -1129,6 +1236,69 @@ $(document).ready(function(){
   $(".year").text(new Date().getFullYear())
 })
 
+/* PICTURES UNCOVERING */
+
+// A picture uncovers from the top down as it settles back. The edges are trimmed to match, so it never spills
+// out of its frame, and any space around the picture is left out of it.
+const curve = (x1, y1, x2, y2) => x => {
+  const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
+  let low = 0, high = 1
+  for (let i = 0; i < 20; i++) at(x1, x2, (low + high) / 2) < x ? low = (low + high) / 2 : high = (low + high) / 2
+  return at(y1, y2, low)
+}
+const uncovering = (picture, from, length, settleLength) => {
+  const opening = curve(.65, 0, .15, 1), settling = curve(.3, 0, .1, 1), style = getComputedStyle(picture)
+  const [top, right, bottom, left] = ["Top", "Right", "Bottom", "Left"].map(side => parseFloat(style["padding" + side]) || 0)
+  const wide = picture.offsetWidth - left - right, tall = picture.offsetHeight - top - bottom
+  return Array.from({length: 49}, (_, i) => {
+    const time = i / 48, scale = from - (from - 1) * settling(time), open = opening(Math.min(time * settleLength / length, 1))
+    const x = wide * (1 - 1 / scale) / 2, y = tall * (1 - 1 / scale) / 2
+    return {
+      transformOrigin: `${left + wide / 2}px ${top + tall / 2}px`,
+      transform: `scale(${scale.toFixed(5)})`,
+      clipPath: `inset(${(top + y).toFixed(2)}px ${(right + x).toFixed(2)}px ${(bottom + y + (tall - 2 * y) * (1 - open)).toFixed(2)}px ${(left + x).toFixed(2)}px)`
+    }
+  })
+}
+const whenLoaded = (picture, patience) => new Promise(resolve => {
+  picture.decode().then(resolve, resolve)
+  setTimeout(() => {
+    if (picture.naturalWidth) return resolve()
+    picture.addEventListener("load", resolve)
+    picture.addEventListener("error", resolve)
+  }, patience)
+})
+
+// Pictures appear in the order they're added, however quickly each one loads. A slow one holds up the rest for
+// as long as "patience", then they carry on without it. One that's scrolled away or already showing holds up nothing.
+const takingTurns = (patience, stillHidden) => {
+  let queue = [], timer = null, last = -Infinity
+  const holds = turn => performance.now() - turn.since < patience + 100 && turn.picture.getBoundingClientRect().bottom > 0
+  const check = () => {
+    clearTimeout(timer)
+    queue = queue.filter(turn => stillHidden(turn.picture))
+    for (const turn of [...queue]) {
+      if (!turn.ready) {
+        if (holds(turn)) break
+        continue
+      }
+      queue.splice(queue.indexOf(turn), 1)
+      last = Math.max(performance.now(), turn.start, last + turn.gap)
+      turn.reveal(last)
+    }
+    if (queue.length) timer = setTimeout(check, 50)
+  }
+  return {
+    add: (picture, start, gap, reveal) => {
+      const turn = {picture, start, gap, reveal, since: performance.now(), ready: false}
+      queue.push(turn)
+      whenLoaded(picture, patience).then(() => { turn.ready = true; if (queue.includes(turn)) check() })
+      check()
+    },
+    clear: () => { queue = []; last = -Infinity; clearTimeout(timer) }
+  }
+}
+
 /* SELECTED WORK PAGE */
 
 // The heading rises word by word and the years follow. Then each project's picture uncovers from the top down,
@@ -1169,39 +1339,16 @@ $(document).ready(function(){
     run(element, [{opacity: 0, transform: `translateY(${distance}px)`}, {opacity: 1, transform: "translateY(0)"}], delay, 750, "cubic-bezier(.22,1,.36,1)")
   }
 
-  // The picture settles back as it uncovers. The edges are trimmed to match, so it never spills out of its frame.
-  const curve = (x1, y1, x2, y2) => x => {
-    const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3
-    let low = 0, high = 1
-    for (let i = 0; i < 20; i++) at(x1, x2, (low + high) / 2) < x ? low = (low + high) / 2 : high = (low + high) / 2
-    return at(y1, y2, low)
-  }
-  const opening = curve(.65, 0, .15, 1), settling = curve(.3, 0, .1, 1), settleLength = pictureLength + 250
-  const uncover = Array.from({length: 49}, (_, i) => {
-    const time = i / 48, scale = 1.1 - 0.1 * settling(time)
-    const trim = (1 - 1 / scale) / 2 * 100, open = opening(Math.min(time * settleLength / pictureLength, 1))
-    return {transform: `scale(${scale.toFixed(5)})`, clipPath: `inset(${trim.toFixed(3)}% ${trim.toFixed(3)}% ${(trim + (100 - 2 * trim) * (1 - open)).toFixed(3)}% ${trim.toFixed(3)}%)`}
-  })
-
-  const loaded = picture => new Promise(resolve => {
-    picture.decode().then(resolve, resolve)
-    setTimeout(() => {
-      if (picture.naturalWidth) return resolve()
-      picture.addEventListener("load", resolve)
-      picture.addEventListener("error", resolve)
-    }, patience)
-  })
-  const playCard = (card, start) => {
-    const [picture, ...text] = parts(card), thisVisit = visit
-    const wait = () => Math.max(start - performance.now(), 0)
-    const reveal = () => {
-      if (thisVisit !== visit || !late.delete(card)) return
-      picture.style.opacity = ""
-      if (picture.getBoundingClientRect().bottom > 0) run(picture, uncover, wait(), settleLength, "linear")
-    }
+  const turns = takingTurns(patience, picture => late.has(picture.closest(".project")))
+  const playCard = (card, start, gap) => {
+    const [picture, ...text] = parts(card)
     late.add(card)
-    text.forEach(part => fadeUp(part, wait() + titleAfter, 14))
-    loaded(picture).then(reveal)
+    text.forEach(part => fadeUp(part, Math.max(start - performance.now(), 0) + titleAfter, 14))
+    turns.add(picture, start, gap, from => {
+      late.delete(card)
+      picture.style.opacity = ""
+      if (picture.getBoundingClientRect().bottom > 0) run(picture, uncovering(picture, 1.1, pictureLength, pictureLength + 250), Math.max(from - performance.now(), 0), pictureLength + 250, "linear")
+    })
   }
 
   const play = element => {
@@ -1211,7 +1358,7 @@ $(document).ready(function(){
       const start = Math.max(now, next - (beside ? belowGap - besideGap : 0))
       next = start + belowGap
       lastCard = element
-      return playCard(element, start)
+      return playCard(element, start, beside ? besideGap : belowGap)
     }
     const start = Math.max(now, next), delay = start - now
     if (element === heading) {
@@ -1256,6 +1403,7 @@ $(document).ready(function(){
     running.forEach(animation => animation.cancel())
     running = []
     late.clear()
+    turns.clear()
     next = -Infinity
     lastCard = null
     heading.innerHTML = headingHTML
@@ -1663,6 +1811,137 @@ $(document).ready(function(){
   window.addEventListener("pageshow", event => { if (event.persisted) observer.observe(svg) })
 })
 
+/* PROJECT PAGES */
+
+// Clicked from a list, the opening picture leads and the page follows it: the line under the title rises, then the
+// text, pictures and videos each come in as you reach them. Arriving any other way, the title and picture play too.
+$(document).ready(function(){
+  const page = document.querySelector(".project-wrapper.arrives"), title = document.querySelector(".project-title li")
+  if (!arriving || !page || !title) return
+
+  // Settings, in milliseconds
+  const wordGap = 45        // between words of the title and the line under it
+  const settleWait = 700    // from the opening picture starting to grow to the line under the title
+  const afterTitle = 260    // from the title's last word to the line under it
+  const pictureAfter = 180  // from that line to the opening picture
+  const textGap = 110       // between blocks of text
+  const afterHeading = 280  // from a heading to what follows it
+  const besideGap = 140     // between pictures side by side
+  const belowGap = 220      // between pictures one above the other
+  const pictureLength = 1000
+  const patience = 2500     // how long to wait for a slow picture before showing as much of it as there is
+
+  const line = document.querySelector(".project-title h4"), hero = document.querySelector("#opening")
+  const heads = [title, line, ...page.querySelectorAll(".work-list h4")]
+  const pictures = [...(hero.matches("img") ? [hero] : []), ...page.querySelectorAll(".work-list img")]
+  const following = [line, ...page.querySelectorAll(".project-details nav ul, .project-details p, .project-details blockquote, .work-list h4, .work-list img, .video_additional, .more")]
+  const all = [title, line, hero, ...following.slice(1)]
+  const words = new Map(heads.map(head => [head, head.innerHTML]))
+  let running = [], late = new Set(), next = -Infinity, lastPicture = null, visit = 0, elements = clickedIn ? following : all
+
+  const show = element => {
+    late.delete(element)
+    element.style.opacity = ""
+  }
+  const hide = () => elements.forEach(element => { element.style.opacity = 0 })
+  const run = (element, frames, delay, duration, easing) => {
+    const animation = element.animate(frames, {fill: "both", delay, duration, easing})
+    animation.of = element
+    running.push(animation)
+    animation.finished.then(() => animation.cancel(), () => {})
+  }
+  const wholeAgain = head => { if (head.innerHTML !== words.get(head)) head.innerHTML = words.get(head) }
+
+  const turns = takingTurns(patience, picture => late.has(picture))
+  const playPicture = (picture, start, gap) => {
+    late.add(picture)
+    turns.add(picture, start, gap, from => {
+      late.delete(picture)
+      next = Math.max(next, from + belowGap)
+      picture.style.opacity = ""
+      if (picture.getBoundingClientRect().bottom > 0) run(picture, uncovering(picture, 1.07, pictureLength, pictureLength + 300), Math.max(from - performance.now(), 0), pictureLength + 300, "linear")
+    })
+  }
+
+  const play = element => {
+    const now = performance.now(), start = Math.max(now, next), delay = start - now
+    if (pictures.includes(element)) {
+      const box = element.getBoundingClientRect()
+      const beside = lastPicture && Math.abs(lastPicture.getBoundingClientRect().top - box.top) < 2
+      const from = beside ? Math.max(now, next - belowGap + besideGap) : start
+      lastPicture = element
+      next = from + belowGap
+      return playPicture(element, from, beside ? besideGap : belowGap)
+    }
+    show(element)
+    if (heads.includes(element)) {
+      // Words joined by a non-breaking space move as one, so they stay on one line
+      element.replaceChildren(...element.textContent.trim().split(/([ \n\t]+)/).map(part => part.trim() ? wrap(part, "") : " "))
+      const edges = [...element.children], moves = edges.flatMap((edge, i) => rise(edge.firstChild, delay + i * wordGap))
+      moves.forEach(move => { move.of = element })
+      running.push(...moves)
+      Promise.all(moves.map(move => move.finished)).then(() => wholeAgain(element), () => {})
+      next = start + (element === line ? pictureAfter : edges.length * wordGap + (element === title ? afterTitle : afterHeading))
+      return
+    }
+    const big = element.matches(".video_additional, #opening")
+    run(element, [{opacity: 0, transform: `translateY(${big ? 28 : 18}px)`}, {opacity: 1, transform: "translateY(0)"}], delay, big ? 1000 : 750, "cubic-bezier(.22,1,.36,1)")
+    next = start + (big ? belowGap : textGap)
+  }
+
+  // A picture peeking in at the bottom of the screen counts as in view, so there's never an empty space waiting for a scroll
+  const isBig = element => element === hero || element.matches("img, .video_additional")
+  const watch = () => watchFor(elements, 8, play, show, () => false, element => isBig(element) ? 0.12 : 0.3, true, element => isBig(element) ? 0.03 : 0.5)
+  let arrivals = watch()
+  listBusy = () => arrivals.lining() || performance.now() < next + 100
+  whileRushing.push(() => late.forEach(show))
+
+  const arrive = opened => {
+    const thisVisit = visit
+    const font = document.fonts.ready, wait = new Promise(resolve => setTimeout(resolve, 1200))
+    const start = () => {
+      if (thisVisit !== visit) return
+      if (root.classList.contains("late")) return setTimeout(start, 30)  // the opening move is still waiting for the page
+      setTimeout(() => {
+        if (root.classList.contains("late")) return start()
+        if (thisVisit === visit) arrivals.start()
+      }, opened ? settleWait : 0)
+    }
+    Promise.race([font, wait]).catch(() => {}).then(() => navLeads).then(start)
+  }
+  hide()
+  arrive(clickedIn)
+
+  // Leaving: the title and opening picture have to be whole, since they're what moves to the next page
+  window.addEventListener("pageswap", () => {
+    running.filter(animation => animation.of === title || animation.of === hero).forEach(animation => animation.cancel())
+    wholeAgain(title)
+    show(title)
+    show(hero)
+  }, {capture: true})
+
+  // Browsers can keep the page as you left it for the Back and Forward buttons, so get it ready to play again
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    visit++
+    arrivals.stop()
+    running.forEach(animation => animation.cancel())
+    running = []
+    late.clear()
+    turns.clear()
+    next = -Infinity
+    lastPicture = null
+    heads.forEach(wholeAgain)
+    all.forEach(show)
+    if (elements !== following) {
+      elements = following
+      arrivals = watch()
+    }
+    hide()
+  })
+  window.addEventListener("pageshow", event => { if (event.persisted) arrive(true) })
+})
+
 /* FOOTER (every page that animates in) */
 
 // Each time you arrive at the page: each line draws and its text rises beneath it. Then the infinity graphic
@@ -1670,7 +1949,7 @@ $(document).ready(function(){
 $(document).ready(function(){
   const section = document.querySelector(".details")
   const bottom = document.querySelector("footer")
-  if (!arriving || !document.querySelector(".hero, .bio, .debris, .work-grid") || !section || !bottom) return root.classList.remove("arriving")
+  if (!arriving || !document.querySelector(".hero, .bio, .debris, .work-grid, .arrives") || !section || !bottom) return root.classList.remove("arriving")
 
   // Settings, in milliseconds
   const columnGap = 90    // between columns, side by side
