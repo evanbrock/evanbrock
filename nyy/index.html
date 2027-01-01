@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 	<head>
 		<!-- Global site tag (gtag.js) - Google Analytics -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=UA-23193582-1"></script>
@@ -11,8 +11,6 @@
 		gtag('config', 'UA-23193582-1');
 		</script>
 		<meta charset="utf-8">
-		<meta name="generator" content="SuperHi">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="format-detection" content="email=no">
 		<title>Evan Brock  |  Brand + Creative + Design</title>
@@ -28,9 +26,10 @@
 		<meta property="og:url" content="https://evanbrock.com">
 		<meta name="twitter:card" content="summary_large_image">
 		<meta name="twitter:image" content="https://evanbrock.com/images/twitter-image.jpg">
-		<script src="../code/lottie.js"></script>
-		<script src="../code/jquery-3.5.1.min.js"></script>
+		<script src="../code/lottie.js" defer></script>
 		<script src="../code/script.js"></script>
+		<script src="../code/project.js"></script>
+		<script src="../code/footer.js"></script>
 		<link rel="expect" href="#opening" blocking="render">
 	</head>
 	<body>
@@ -44,38 +43,21 @@
 		  </nav>
 		</header>
 		
-		<div class="logo"><a href="/"><div id="anim-logo"></div></a></div>
-
-		<script>
-
-			var animData = {
-				wrapper: document.getElementById('anim-logo'),
-				animType: 'svg',
-				loop: false,
-				prerender: true,
-				autoplay: true,
-				path: '../code/e-b.json'
-		
-			};
-			var anim = bodymovin.loadAnimation(animData);
-			window.onresize = anim.resize.bind(anim);
-		</script>
+		<div class="logo"><a href="/" aria-label="Evan Brock, home"><div id="anim-logo"></div></a></div>
 		
 		<div class="moon">
-		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg"></a>
+		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg" alt="The moon"></a>
 		</div>
 		
 		<div class="project-title">
-			<ul>
-		    <li>The New&nbsp;York Yankees</li>
-		  </ul>
-		  <h4>Visual refresh for the 2018 season.</h4>
+		  <h1>The New&nbsp;York Yankees</h1>
+		  <h2>Visual refresh for the 2018 season.</h2>
 		</div>
 
 		<div class="project-wrapper arrives">
 		
 		<div class="video">
-		  <img id="opening" width="1920" height="1078" src="nyy1.gif">
+		  <img id="opening" width="1920" height="1078" src="nyy1.gif" alt="A Yankees ticket flipping through designs">
 		</div>
 		
 		<section class="project-details">
@@ -106,15 +88,15 @@
 		</section>
 		
 		<section class="work-list">
-			<h4>Additional Imagery</h4>
-		  <img src="nyy2.jpg" width="1920" height="922">
-		  <img src="nyy3.gif" width="1920" height="1105">
-		  <img src="nyy4.gif" width="900" height="407">
-		  <img src="nyy5.jpg" width="1920" height="922">
-		  <img src="nyy6.gif" width="1920" height="728">
-		  <img src="nyy7.jpg" width="1920" height="1440">
-		  <img src="nyy8.jpg" width="900" height="574">
-		  <img src="nyy9.jpg" width="1920" height="1284">
+			<h2>Additional Imagery</h2>
+		  <img src="nyy2.jpg" width="1920" height="922" alt="Three tickets with frame-by-frame player photos" loading="lazy">
+		  <img src="nyy3.gif" width="1920" height="1105" alt="A ticket design being put together layer by layer" loading="lazy">
+		  <img src="nyy4.gif" width="900" height="407" alt="The photo sequences behind the tickets" loading="lazy">
+		  <img src="nyy5.jpg" width="1920" height="922" alt="Rows of black general admission tickets" loading="lazy">
+		  <img src="nyy6.gif" width="1920" height="728" alt="A general admission ticket cycling through designs" loading="lazy">
+		  <img src="nyy7.jpg" width="1920" height="1440" alt="Two tickets held up in front of the field" loading="lazy">
+		  <img src="nyy8.jpg" width="900" height="574" alt="A player mural on the side of a brick building" loading="lazy">
+		  <img src="nyy9.jpg" width="1920" height="1284" alt="The campaign on top of a New York taxi" loading="lazy">
 
 		  <div class="more">
 			<a id="prev" href="../nba/"><div class="prev"><h3>Prev</h3></div></a>
@@ -167,12 +149,11 @@
 		</section>
 		
 		<footer>
-			<img src="../images/infinity.svg">
+			<img src="../images/infinity.svg" alt="">
 		    <a href="#top">
 				Back to top
-				<img src="../images/up-arrow.svg">
+				<img src="../images/up-arrow.svg" alt="">
 			</a>
-		  </div>
 		</footer>
 	</body>
 </html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 	<head>
 		<!-- Global site tag (gtag.js) - Google Analytics -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=UA-23193582-1"></script>
@@ -11,8 +11,6 @@
 		gtag('config', 'UA-23193582-1');
 		</script>
 		<meta charset="utf-8">
-		<meta name="generator" content="SuperHi">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="format-detection" content="email=no">
 		<title>Evan Brock  |  Brand + Creative + Design</title>
@@ -28,9 +26,10 @@
 		<meta property="og:url" content="https://evanbrock.com">
 		<meta name="twitter:card" content="summary_large_image">
 		<meta name="twitter:image" content="https://evanbrock.com/images/twitter-image.jpg">
-		<script src="../code/lottie.js"></script>
-		<script src="../code/jquery-3.5.1.min.js"></script>
+		<script src="../code/lottie.js" defer></script>
 		<script src="../code/script.js"></script>
+		<script src="../code/project.js"></script>
+		<script src="../code/footer.js"></script>
 		<link rel="expect" href="#opening" blocking="render">
 	</head>
 	<body>
@@ -44,38 +43,21 @@
 		  </nav>
 		</header>
 		
-		<div class="logo"><a href="/"><div id="anim-logo"></div></a></div>
-
-		<script>
-
-			var animData = {
-				wrapper: document.getElementById('anim-logo'),
-				animType: 'svg',
-				loop: false,
-				prerender: true,
-				autoplay: true,
-				path: '../code/e-b.json'
-		
-			};
-			var anim = bodymovin.loadAnimation(animData);
-			window.onresize = anim.resize.bind(anim);
-		</script>
+		<div class="logo"><a href="/" aria-label="Evan Brock, home"><div id="anim-logo"></div></a></div>
 		
 		<div class="moon">
-		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg"></a>
+		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg" alt="The moon"></a>
 		</div>
 		
 		<div class="project-title">
-			<ul>
-		    <li>Rick + Morty Rickstaverse</li>
-		  </ul>
-		  <h4>The first ever video game built entirely on Instagram.</h4>
+		  <h1>Rick + Morty Rickstaverse</h1>
+		  <h2>The first ever video game built entirely on Instagram.</h2>
 		</div>
 
 		<div class="project-wrapper arrives">
 		
 		<div class="video">
-			<div id="opening" style="padding:56.25% 0 0 0;position:relative;"><iframe src="https://player.vimeo.com/video/489687604?color=ee6363&title=0&byline=0&portrait=0" style="position:absolute;top:0;left:0;width:100%;height:100%;" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe></div><script src="https://player.vimeo.com/api/player.js"></script>
+			<div id="opening" class="embed"><iframe title="Rick + Morty Rickstaverse" src="https://player.vimeo.com/video/489687604?color=ee6363&title=0&byline=0&portrait=0" allow="autoplay; fullscreen" allowfullscreen></iframe></div><script src="https://player.vimeo.com/api/player.js"></script>
 		</div>
 		
 		<section class="project-details">
@@ -124,15 +106,15 @@
 		</section>
 		
 		<section class="work-list">
-			<h4>Additional Imagery</h4>
-		  <img src="rickstaverse1.png" width="2061" height="1350">
-		  <img src="rickstaverse2.png" width="2397" height="1219">
-		  <img src="rickstaverse4.png" width="2397" height="1219">
-		  <img src="rickstaverse5.png" width="2450" height="1007">
-		  <img src="rickstaverse6.png" width="2450" height="1007">
-		  <img src="rickstaverse7.gif" width="1080" height="1080">
-		  <img src="rickstaverse8.gif" width="1080" height="1080">
-		  <img src="rickstaverse9.gif" width="1080" height="1080">
+			<h2>Additional Imagery</h2>
+		  <img src="rickstaverse1.png" width="2061" height="1350" alt="Three phones showing the Rickstaverse as Instagram grids" loading="lazy">
+		  <img src="rickstaverse2.png" width="2397" height="1219" alt="Three Bang Box handheld game designs" loading="lazy">
+		  <img src="rickstaverse4.png" width="2397" height="1219" alt="Three Jerrygotchi handheld game designs" loading="lazy">
+		  <img src="rickstaverse5.png" width="2450" height="1007" alt="Three Instagram posts from the game, set in alien buildings" loading="lazy">
+		  <img src="rickstaverse6.png" width="2450" height="1007" alt="Three more Instagram posts from the game" loading="lazy">
+		  <img src="rickstaverse7.gif" width="1080" height="1080" alt="Expansion pack: The Smiths Get Squanched" loading="lazy">
+		  <img src="rickstaverse8.gif" width="1080" height="1080" alt="Expansion pack: Interdimensional Cable Adventures" loading="lazy">
+		  <img src="rickstaverse9.gif" width="1080" height="1080" alt="Expansion pack: Welcome to Earth" loading="lazy">
 
 		  <div class="more">
 			<a id="prev" href="../nyy/"><div class="prev"><h3>Prev</h3></div></a>
@@ -185,12 +167,11 @@
 		</section>
 		
 		<footer>
-			<img src="../images/infinity.svg">
+			<img src="../images/infinity.svg" alt="">
 		    <a href="#top">
 				Back to top
-				<img src="../images/up-arrow.svg">
+				<img src="../images/up-arrow.svg" alt="">
 			</a>
-		  </div>
 		</footer>
 	</body>
 </html>

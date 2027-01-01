@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 	<head>
 		<!-- Global site tag (gtag.js) - Google Analytics -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=UA-23193582-1"></script>
@@ -11,8 +11,6 @@
 		gtag('config', 'UA-23193582-1');
 		</script>
 		<meta charset="utf-8">
-		<meta name="generator" content="SuperHi">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="format-detection" content="email=no">
 		<title>Evan Brock  |  Brand + Creative + Design</title>
@@ -28,9 +26,10 @@
 		<meta property="og:url" content="https://evanbrock.com">
 		<meta name="twitter:card" content="summary_large_image">
 		<meta name="twitter:image" content="https://evanbrock.com/images/twitter-image.jpg">
-		<script src="../code/lottie.js"></script>
-		<script src="../code/jquery-3.5.1.min.js"></script>
+		<script src="../code/lottie.js" defer></script>
 		<script src="../code/script.js"></script>
+		<script src="../code/project.js"></script>
+		<script src="../code/footer.js"></script>
 		<link rel="expect" href="#opening" blocking="render">
 	</head>
 	<body>
@@ -44,38 +43,21 @@
 		  </nav>
 		</header>
 		
-		<div class="logo"><a href="/"><div id="anim-logo"></div></a></div>
-
-		<script>
-
-			var animData = {
-				wrapper: document.getElementById('anim-logo'),
-				animType: 'svg',
-				loop: false,
-				prerender: true,
-				autoplay: true,
-				path: '../code/e-b.json'
-		
-			};
-			var anim = bodymovin.loadAnimation(animData);
-			window.onresize = anim.resize.bind(anim);
-		</script>
+		<div class="logo"><a href="/" aria-label="Evan Brock, home"><div id="anim-logo"></div></a></div>
 		
 		<div class="moon">
-		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg"></a>
+		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="../images/moon.svg" alt="The moon"></a>
 		</div>
 		
 		<div class="project-title">
-			<ul>
-		    <li>Investing Simplified</li>
-		  </ul>
-		  <h4>A visual refresh for Stash.</h4>
+		  <h1>Investing Simplified</h1>
+		  <h2>A visual refresh for Stash.</h2>
 		</div>
 
 		<div class="project-wrapper arrives">
 
 		<div class="video">
-		  <img id="opening" width="1920" height="1080" src="investing1.gif">
+		  <img id="opening" width="1920" height="1080" src="investing1.gif" alt="The Stash logo animating on a dark background">
 		</div>
 		
 		<section class="project-details">
@@ -104,18 +86,18 @@
 		</section>
 		
 		<section class="work-list">
-			<h4>Additional Imagery</h4>
-		  <img src="investing2.png" width="3601" height="1400">
-		  <img src="investing3.gif" width="2000" height="1000">
-		  <img src="investing4.jpg" width="2400" height="1400">
-		  <img src="investing5.png" width="4319" height="2800">
-		  <img src="investing6.gif" width="2160" height="1080">
-		  <img src="investing7.png" width="1920" height="996">
-		  <img src="investing8.jpg" width="1800" height="900">
-		  <img src="investing9.gif" width="2000" height="1000">
-		  <img src="investing10.jpg" width="2877" height="2749">
-		  <img src="investing11.jpg" width="2726" height="1388">
-		  <img src="investing12.png" width="3463" height="1400">
+			<h2>Additional Imagery</h2>
+		  <img src="investing2.png" width="3601" height="1400" alt="The Stash logo in six color pairings" loading="lazy">
+		  <img src="investing3.gif" width="2000" height="1000" alt="The Stash logo drawing itself from simple shapes" loading="lazy">
+		  <img src="investing4.jpg" width="2400" height="1400" alt="Screens from the redesigned Stash app" loading="lazy">
+		  <img src="investing5.png" width="4319" height="2800" alt="Twenty icons and illustrations made from simple shapes" loading="lazy">
+		  <img src="investing6.gif" width="2160" height="1080" alt="“Invest in yourself” animating beside geometric shapes" loading="lazy">
+		  <img src="investing7.png" width="1920" height="996" alt="Overlapping letterforms and shapes in blue, green and purple" loading="lazy">
+		  <img src="investing8.jpg" width="1800" height="900" alt="“Invest in yourself” repeated beside a field of arrows" loading="lazy">
+		  <img src="investing9.gif" width="2000" height="1000" alt="Moving $5 amounts beside a stock ticker" loading="lazy">
+		  <img src="investing10.jpg" width="2877" height="2749" alt="The redesigned Stash homepage" loading="lazy">
+		  <img src="investing11.jpg" width="2726" height="1388" alt="The Stash listing in the App Store" loading="lazy">
+		  <img src="investing12.png" width="3463" height="1400" alt="Typography next to stock prices for Netflix, Amazon and Spotify" loading="lazy">
 
 		  <div class="more">
 			<a id="prev" href="../lbyoc/"><div class="prev"><h3>Prev</h3></div></a>
@@ -167,12 +149,11 @@
 		</section>
 		
 		<footer>
-			<img src="../images/infinity.svg">
+			<img src="../images/infinity.svg" alt="">
 		    <a href="#top">
 				Back to top
-				<img src="../images/up-arrow.svg">
+				<img src="../images/up-arrow.svg" alt="">
 			</a>
-		  </div>
 		</footer>
 	</body>
 </html>

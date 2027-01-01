@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 	<head>
 		<!-- Global site tag (gtag.js) - Google Analytics -->
 		<script async src="https://www.googletagmanager.com/gtag/js?id=UA-23193582-1"></script>
@@ -11,8 +11,6 @@
 		gtag('config', 'UA-23193582-1');
 		</script>
 		<meta charset="utf-8">
-		<meta name="generator" content="SuperHi">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="format-detection" content="email=no">
 		<title>Evan Brock  |  Brand + Creative + Design</title>
@@ -28,9 +26,10 @@
 		<meta property="og:url" content="https://evanbrock.com">
 		<meta name="twitter:card" content="summary_large_image">
 		<meta name="twitter:image" content="https://evanbrock.com/images/twitter-image.jpg">
-		<script src="code/lottie.js"></script>
-		<script src="code/jquery-3.5.1.min.js"></script>
+		<script src="code/lottie.js" defer></script>
 		<script src="code/script.js"></script>
+		<script src="code/home.js"></script>
+		<script src="code/footer.js"></script>
 		<link rel="expect" href="#opening" blocking="render">
 	</head>
 	<body>
@@ -44,49 +43,19 @@
 		  </nav>
 		</header>
 
-		<div class="logo"><a href="/"><div id="anim-logo"></div></a></div>
-
-		<script>
-
-			var animData = {
-				wrapper: document.getElementById('anim-logo'),
-				animType: 'svg',
-				loop: false,
-				prerender: true,
-				autoplay: true,
-				path: 'code/e-b.json'
-		
-			};
-			var anim = bodymovin.loadAnimation(animData);
-			window.onresize = anim.resize.bind(anim);
-		</script>
+		<div class="logo"><a href="/" aria-label="Evan Brock, home"><div id="anim-logo"></div></a></div>
 		
 		<div class="moon">
-		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="images/moon.svg"></a>
+		  <a href="https://en.wikipedia.org/wiki/Moon" target="_blank"><img src="images/moon.svg" alt="The moon"></a>
 		</div>
 		
 		<div class="project-wrapper">
 
-		<section class="name">
-		  <img src="images/evanbrock.svg" class="hero">
-		</section>
+		<h1 class="name">
+		  <img src="images/evanbrock.svg" class="hero" alt="Evan Brock">
+		</h1>
 
 		<section class="scroll"><div id="anim-scroll"></div></section>
-
-		<script>
-
-			var animData = {
-				wrapper: document.getElementById('anim-scroll'),
-				animType: 'svg',
-				loop: false,
-				prerender: true,
-				autoplay: true,
-				path: 'code/scroll.json'
-		
-			};
-			var anim = bodymovin.loadAnimation(animData);
-			window.onresize = anim.resize.bind(anim);
-		</script>
 		
 		<section class="info">
 			<h3>
@@ -95,7 +64,7 @@
 		</section>
 		
 		<section class="work-list">
-			<h4>Selected Work</h4>
+			<h2>Selected Work</h2>
 		  <ul>
 			<li>
 				<a href="anything/">
@@ -204,12 +173,11 @@
 		</section>
 		
 		<footer>
-			<img src="images/infinity.svg">
+			<img src="images/infinity.svg" alt="">
 		    <a href="#top">
 				Back to top
-				<img src="images/up-arrow.svg">
+				<img src="images/up-arrow.svg" alt="">
 			</a>
-		  </div>
 		</footer>
 		<span id="opening"></span>
 

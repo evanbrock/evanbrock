@@ -54,8 +54,6 @@ input, textarea, select {
 }
 
 * {
-  -webkit-box-sizing: border-box;
-  -moz-box-sizing: border-box;
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -191,7 +189,6 @@ a:hover img {
 @media(hover: hover) and (pointer: fine) {
   .cool-link:hover::after {
     width: 100%;
-    //transition: width .3s;
   }
 }
 
@@ -290,12 +287,13 @@ footer a img {
   padding-bottom: 80px;
 }
 
-.videoWrapper {
+/* A video that keeps its shape at any width. Set --shape for anything other than 16:9 (height / width). */
+.embed {
   position: relative;
-  padding-bottom: 56.25%; /* 16:9 */
-  height: 0;
+  padding-top: var(--shape, 56.25%);
 }
-.videoWrapper iframe {
+
+.embed iframe {
   position: absolute;
   top: 0;
   left: 0;
@@ -357,7 +355,7 @@ h3 .red {
 
 /* Hidden until it animates in (see script.js) */
 .intro-waiting .info h3,
-.arriving:has(.hero) .work-list h4,
+.arriving:has(.hero) .work-list h2,
 .arriving:has(.hero) .work-list li a,
 .arriving:has(.hero) .details p,
 .arriving:has(.hero) footer > * {
@@ -372,31 +370,31 @@ h3 .red {
   opacity: 0;
 }
 
-.arriving:has(.debris) .debris :is(p, li),
+.arriving:has(.debris) .debris :is(p, h1),
 .arriving:has(.debris) .details p,
 .arriving:has(.debris) footer > * {
   opacity: 0;
 }
 
-.arriving:has(.work-grid) .work :is(h3, p),
-.arriving:has(.work-grid) .project :is(img, h4, p),
+.arriving:has(.work-grid) .work :is(h1, p),
+.arriving:has(.work-grid) .project :is(img, h2, p),
 .arriving:has(.work-grid) .work-list li a,
 .arriving:has(.work-grid) .details p,
 .arriving:has(.work-grid) footer > * {
   opacity: 0;
 }
 
-.arriving:has(.bio) .bio :is(h4, li, img, p),
-.arriving:has(.bio) .experience :is(h4, li, p, .logos),
+.arriving:has(.bio) .bio :is(h1, li, img, p),
+.arriving:has(.bio) .experience :is(h2, li, p, .logos),
 .arriving:has(.bio) .details p,
 .arriving:has(.bio) footer > * {
   opacity: 0;
 }
 
-.arriving:has(.arrives) .project-title h4,
+.arriving:has(.arrives) .project-title h2,
 .arriving:has(.arrives) .project-details :is(ul, p, blockquote),
-.arriving:has(.arrives) .work-list :is(h4, img, .video_additional, .more),
-.arriving.direct:has(.arrives) :is(.project-title li, #opening),
+.arriving:has(.arrives) .work-list :is(h2, img, .video_additional, .more),
+.arriving.direct:has(.arrives) :is(.project-title h1, #opening),
 .arriving:has(.arrives) .details p,
 .arriving:has(.arrives) footer > * {
   opacity: 0;
@@ -415,7 +413,7 @@ h3 .red {
   padding-bottom: 180px;
 }
 
-h4 {
+h2, .bio h1 {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
@@ -423,7 +421,7 @@ h4 {
   line-height: 43px;
 }
 
-.work-list h4 {
+.work-list h2 {
   padding-bottom: 80px;
 }
 
@@ -480,10 +478,13 @@ h4 {
   margin: 0 auto;
 }
 
-.work h3 {
+.work h1 {
+  font-family: monumentextended-regular;
   font-weight: bold;
   font-size: 64px;
   line-height: 77px;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .work p {
@@ -498,7 +499,7 @@ h4 {
     width: 100%;
   }
 
-  .work h3 {
+  .work h1 {
     text-wrap: balance;
   }
 }
@@ -535,7 +536,7 @@ h4 {
   outline-offset: -10px;
 }
 
-.project h4 {
+.project h2 {
   padding-bottom: 20px;
 }
 
@@ -660,7 +661,7 @@ h4 {
   text-wrap: balance;
 }
 
-.debris li {
+.debris h1 {
   text-wrap: balance;
   font-family: neuemontreal-bold;
   font-style: normal;
@@ -702,7 +703,7 @@ h4 {
   padding-bottom: 20px;
 }
 
-.bio h4 {
+.bio h1 {
   padding-bottom: 60px;
 }
 
@@ -722,7 +723,7 @@ h4 {
   padding-bottom: 160px;
 }
 
-.experience h4 {
+.experience h2 {
   padding-bottom: 80px;
 }
 
@@ -786,7 +787,7 @@ h4 {
 }
 
 /* Matches the homepage project titles */
-.project-title li {
+.project-title h1 {
   font-family: neuemontreal-bold;
   font-style: normal;
   font-weight: bold;
@@ -801,7 +802,7 @@ h4 {
   -webkit-text-stroke: 1px var(--ink);
 }
 
-.project-title h4 {
+.project-title h2 {
   text-wrap: balance;
 }
 
@@ -907,7 +908,7 @@ h4 {
 /* MEDIA QUERIES */
 
 @media (max-width: 1290px) {
-  .debris li {
+  .debris h1 {
     font-size: 72px;
     line-height: 100px;
     letter-spacing: 3px
@@ -966,7 +967,7 @@ h4 {
     line-height: 56px;
   }
 
-  .debris li {
+  .debris h1 {
     font-size: 64px;
     line-height: 88px;
   }
@@ -1035,7 +1036,7 @@ h4 {
     line-height: 44px;
   }
 
-  .debris li {
+  .debris h1 {
     font-size: 48px;
     line-height: 70px;
   }
@@ -1049,7 +1050,7 @@ h4 {
     padding-bottom: 120px;
   }
 
-  .work h3 {
+  .work h1 {
     font-size: 56px;
     line-height: 68px;
   }
@@ -1062,7 +1063,7 @@ h4 {
     padding-left: 20px;
   }
 
-  .project h4 {
+  .project h2 {
     font-size: 24px;
     line-height: 32px;
   }
@@ -1076,7 +1077,7 @@ h4 {
     padding-bottom: 100px;
   }
 
-  .bio h4 {
+  .bio h1 {
     font-size: 24px;
     line-height: 32px;
   }
@@ -1157,12 +1158,12 @@ h4 {
     padding-bottom: 100px;
   }
 
-  h4 {
+  h2 {
     font-size: 24px;
     line-height: 32px;
   }
 
-  .work-list h4 {
+  .work-list h2 {
     padding-bottom: 40px;
   }
 
@@ -1170,13 +1171,13 @@ h4 {
     -webkit-text-stroke: .75px var(--ink);
   }
 
-  .debris li {
+  .debris h1 {
     font-size: 32px;
     line-height: 48px;
     -webkit-text-stroke: .75px var(--ink);
   }
 
-  .project-title li {
+  .project-title h1 {
     -webkit-text-stroke: .75px var(--ink);
   }
 
@@ -1194,7 +1195,7 @@ h4 {
     padding-bottom: 80px;
   }
 
-  .work h3 {
+  .work h1 {
     font-size: 42px;
     line-height: 54px;
   }
@@ -1216,7 +1217,7 @@ h4 {
   }
 
   /* Shrinks slightly when needed so the longest title stays on one line */
-  .project h4 {
+  .project h2 {
     font-size: min(24px, calc((100vw - 100px) / 24.2));
   }
 }
@@ -1261,7 +1262,7 @@ h4 {
     width: max(90%, 365px);
   }
 
-  .work-list h4 {
+  .work-list h2 {
     padding-bottom: 20px;
   }
 
@@ -1269,13 +1270,13 @@ h4 {
     letter-spacing: .03em;
   }
 
-  .debris li {
+  .debris h1 {
     font-size: 24px;
     line-height: 36px;
     -webkit-text-stroke: .75px var(--ink);
   }
 
-  .project-title li {
+  .project-title h1 {
     letter-spacing: .03em;
   }
 
@@ -1292,7 +1293,7 @@ h4 {
     padding-bottom: 40px;
   }
 
-  .work h3 {
+  .work h1 {
     font-size: 32px;
     line-height: 42px;
   }
@@ -1323,7 +1324,7 @@ h4 {
     padding-left: 0px;
   }
   
-  .experience h4 {
+  .experience h2 {
     padding-bottom: 30px;
   }
 
@@ -1331,7 +1332,7 @@ h4 {
     grid-template-columns: minmax(0, 600px);
   }
 
-  .project h4 {
+  .project h2 {
     font-size: min(24px, calc((100vw - 55px) / 12));
   }
 }
@@ -1376,7 +1377,7 @@ h4 {
     margin: 0 auto !important;
   }
 
-  .work h3 {
+  .work h1 {
     font-size: 24px;
     line-height: 32px;
   }
@@ -1395,11 +1396,11 @@ h4 {
 img#opening { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
 .project img { aspect-ratio: 16/9; object-fit: cover; }
 .cover { position: absolute; left: 0; top: 0; width: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .8s ease; }
-.opening .project-title li span, .closing .project-title li span { view-transition-name: title; }
+.opening .project-title h1 span, .closing .project-title h1 span { view-transition-name: title; }
 .opening .video #opening { visibility: hidden; }
 /* The video and the picture over it share one frame, and the video fills Vimeo's hairline gap at its edges */
 div#opening { overflow: hidden; }
-div#opening iframe { left: -1px !important; top: -1px !important; width: calc(100% + 2px) !important; height: calc(100% + 2px) !important; max-width: none; }
+div#opening iframe { left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); max-width: none; }
 div#opening .cover { height: 100%; visibility: visible; }
 .exact .video #opening { visibility: visible; }
 .opening .cover, .exact .video #opening, .closing .video #opening { view-transition-name: shot; }
@@ -1431,7 +1432,7 @@ div.cover .still { transition: opacity .3s ease; }
 @keyframes vt-in { from { opacity: 0; } }
 
 /* From the Selected Work grid only the picture moves: the titles fade with the rest of their pages */
-.from-grid.opening .project-title li span { view-transition-name: none; }
+.from-grid.opening .project-title h1 span { view-transition-name: none; }
 .from-grid::view-transition-old(title) { animation: vt-out .3s ease both; }
 
 /* The moon keeps its own quick crossfade, as one picture */
