@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const heading = document.querySelector(".work h1"), years = document.querySelector(".work p"), headingHTML = heading.innerHTML
   const cards = [...grid.querySelectorAll(".project")], last = document.querySelector(".work-list li")
   const elements = [heading, years, ...cards, last]
-  const parts = element => cards.includes(element) ? [...element.querySelectorAll("img, h2, p")] : [element === last ? element.querySelector("a") : element]
+  const parts = element => cards.includes(element) ? [...element.querySelectorAll("img, .clip, h2, p")] : [element === last ? element.querySelector("a") : element]
   let running = [], late = new Set(), next = -Infinity, lastCard = null, visit = 0
 
   const show = element => {

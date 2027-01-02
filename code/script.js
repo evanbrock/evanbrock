@@ -35,30 +35,129 @@ window.addEventListener("pagehide", () => {
   try { sessionStorage.setItem(place, window.scrollY) } catch (error) {}
 })
 
+/* LIGHTER PICTURES */
+
+// Pictures come in two kinds of file, side by side in the same folder with the same name. The original (.jpg, .png, .gif)
+// is the backup, and the lighter one (.avif for stills, .mp4 for GIFs) is used wherever the browser can show it.
+// Pages choose between stills with <picture>. For the ones made here, this asks the browser once and remembers.
+const note = {
+  set: (key, value) => { try { sessionStorage.setItem(key, value) } catch (error) {} },
+  get: key => { try { return sessionStorage.getItem(key) } catch (error) { return null } },
+  take: key => { const value = note.get(key); try { sessionStorage.removeItem(key) } catch (error) {} return value }
+}
+let showsAvif = note.get("avif") === "yes"
+if (!showsAvif) {
+  const test = new Image()
+  test.onload = () => { showsAvif = true; note.set("avif", "yes") }
+  test.src = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAE1pUHJhdmlmbWlhZm1pZjEAAAEhbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAkZGluZgAAABxkcmVmAAAAAAAAAAEAAAAMdXJsIAAAAAEAAAAOcGl0bQAAAAAAAQAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAgWlwcnAAAABgaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAUaXNwZQAAAAAAAAACAAAAAgAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAAZaXBtYQAAAAAAAAABAAEGgQIDBYaEAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAVEAAAAeAAAAAW1kYXQAAAAAAAAALhIACgwAAAAABn/8CBAQNCAyDBAB8AH///4gALAT4A=="
+}
+
+// iPhones in Low Power Mode don't let videos play by themselves. They say so right away, before the page draws.
+let clipsBlocked = false
+const isBlocked = error => error.name === "NotAllowedError" || error.name === "NotSupportedError"
+const trial = document.createElement("video")
+trial.muted = trial.playsInline = true
+;(trial.play() || Promise.resolve()).catch(error => { clipsBlocked = isBlocked(error) })
+
+const startClip = clip => {
+  if (clip.gif || clip.held || !clip.getAttribute("src")) return
+  const playing = clip.play()
+  if (playing) playing.catch(error => { if (isBlocked(error)) useGif(clip) })
+}
+// Clips only play while they're on screen, or nearly
+const nearClips = "IntersectionObserver" in window && new IntersectionObserver(entries => entries.forEach(({target, isIntersecting}) => {
+  isIntersecting ? startClip(target) : target.pause()
+}), {rootMargin: "100% 0px"})
+
+// The backup: the same element shows the original GIF instead
+const useGif = clip => {
+  const source = clip.getAttribute("src")
+  if (clip.gif || !source) return
+  clip.gif = new Image()
+  clip.gif.onload = () => clip.dispatchEvent(new Event("load"))
+  clip.gif.src = clip.poster = source.replace(/\.mp4$/, ".gif")
+  clip.removeAttribute("src")
+  clip.load()
+}
+
+// A clip that answers the same questions as a picture (is it loaded, how big is it), so everything below can treat them alike
+const asPicture = element => {
+  if (!element || element.tagName !== "VIDEO" || element.decode) return element
+  Object.defineProperties(element, {
+    complete: {get: () => element.gif ? element.gif.complete : element.readyState >= 2},
+    naturalWidth: {get: () => element.gif ? element.gif.naturalWidth : element.videoWidth},
+    naturalHeight: {get: () => element.gif ? element.gif.naturalHeight : element.videoHeight}
+  })
+  element.decode = () => element.complete ? Promise.resolve() : new Promise(resolve => element.addEventListener("load", resolve, {once: true}))
+  element.addEventListener("loadeddata", () => element.dispatchEvent(new Event("load")))
+  element.addEventListener("error", () => useGif(element))
+  if (element.error || clipsBlocked && element.preload !== "none") useGif(element)  // the rest wait until you get near
+  if (nearClips) nearClips.observe(element)
+  return element
+}
+const isPicture = element => element.matches("img, .clip")
+const fill = (picture, source) => {
+  picture.src = source
+  if (picture.tagName !== "VIDEO") return
+  if (clipsBlocked) useGif(picture)
+  else startClip(picture)
+}
+
+// When one clip takes over from another, it waits on the very frame the other had reached. Calls matched() once that
+// frame is really on screen, and not before, then plays on after "wait" milliseconds.
+const holdAt = (clip, moment, wait, matched = () => {}) => {
+  if (!moment || clip.tagName !== "VIDEO" || clip.gif) return
+  let found = false
+  const release = () => { clip.held = false; startClip(clip) }
+  const show = () => { if (found) return; found = true; matched(); setTimeout(release, wait) }
+  const painted = () => {
+    if (clip.requestVideoFrameCallback) clip.requestVideoFrameCallback(show)
+    setTimeout(show, 150)
+  }
+  clip.held = true
+  clip.autoplay = false
+  clip.pause()
+  clip.addEventListener("seeked", painted, {once: true})
+  const seek = () => { clip.currentTime = moment % clip.duration || 0 }
+  clip.readyState ? seek() : clip.addEventListener("loadedmetadata", seek, {once: true})
+  setTimeout(() => { clip.complete ? show() : clip.addEventListener("load", painted, {once: true}) }, 1500)
+}
+
+document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".clip").forEach(asPicture))
+// Coming back to a page the browser kept, its clips can be stopped where they were
+window.addEventListener("pageshow", event => {
+  if (event.persisted && nearClips) document.querySelectorAll(".clip").forEach(clip => { nearClips.unobserve(clip); nearClips.observe(clip) })
+})
+
 /* PROJECT IMAGE OPENS INTO THE PAGE */
 
 // One picture per project: the same one its page opens on
 const projectImages = {
   anything: "images/featured/anything.jpg",
-  learner: "images/learner.gif",
+  learner: "images/learner.mp4",
   lbyoc: "images/featured/lbyoc.jpg",
   investing: "investing/investing1.gif",
-  thevault: "images/2_thevault.gif",
+  thevault: "images/2_thevault.mp4",
   revolution: "images/featured/revolution.jpg",
   siyw: "images/featured/siyw.jpg",
   baddie: "images/featured/baddie.jpg",
   nba: "images/featured/nba.jpg",
-  nyy: "images/featured/nyy.gif",
+  nyy: "images/featured/nyy.mp4",
   rickstaverse: "images/featured/rickstaverse.jpg",
   vice: "images/featured/vice.jpg"
+}
+const jpgOnly = ["revolution", "siyw"]  // small enough already, so they have no lighter copy
+const fileOf = project => showsAvif && !jpgOnly.includes(project) ? projectImages[project].replace(/\.jpg$/, ".avif") : projectImages[project]
+const isMoving = file => /\.(gif|mp4)$/.test(file)
+const pictureOf = project => {
+  const clip = projectImages[project].endsWith(".mp4"), picture = clip ? document.createElement("video") : new Image()
+  if (clip) picture.muted = picture.loop = picture.playsInline = picture.autoplay = true
+  else picture.alt = ""
+  return asPicture(picture)
 }
 const here = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "home"
 const isList = here === "home" || here === "work"  // the two pages projects open from
 const canOpen = "onpagereveal" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-const note = {
-  set: (key, value) => { try { sessionStorage.setItem(key, value) } catch (error) {} },
-  take: key => { try { const value = sessionStorage.getItem(key); sessionStorage.removeItem(key); return value } catch (error) { return null } }
-}
 let openedFrom = note.take("opening"), cameFrom = note.take("closing")
 let wentBack = !!arrival && arrival.type === "back_forward"  // the Back button, not a link to the homepage
 const clickedIn = canOpen && openedFrom === here  // a project opened from one of the lists
@@ -81,7 +180,7 @@ const settle = transition => {
   window.scrollTo({top: 0, behavior: "instant"})
   transition.finished.catch(() => {}).then(() => {
     history.scrollRestoration = "auto"
-    root.classList.remove("opening", "exact", "centered", "from-grid", "unready", "gif")
+    root.classList.remove("opening", "exact", "centered", "from-grid", "unready", "gif", "held", "matched")
   })
 }
 
@@ -92,7 +191,7 @@ const stillOf = picture => {
     const canvas = document.createElement("canvas"), scale = Math.min(1, 1000 / picture.naturalWidth)
     canvas.width = Math.round(picture.naturalWidth * scale)
     canvas.height = Math.round(picture.naturalHeight * scale)
-    canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height)
+    canvas.getContext("2d").drawImage(picture.gif || picture, 0, 0, canvas.width, canvas.height)
     return canvas.toDataURL("image/jpeg", .85)
   } catch (error) { return "" }
 }
@@ -104,20 +203,24 @@ const fetchStills = () => ["learner", "thevault", "investing", "nyy"].forEach(pr
   stills[project].src = `images/stills/${project}.jpg`
 })
 // The still is only a backup: it lies over the GIF while that loads, and the GIF takes over the moment it can play, even mid-move
-const backUp = (still, gif) => {
-  const box = document.createElement("div"), layer = new Image(), start = performance.now()
+const coverWith = (still, moving) => {
+  const box = document.createElement("div"), layer = new Image()
   box.className = "cover"
-  gif.className = ""
+  moving.className = ""
   layer.className = "still"
   layer.alt = ""
   layer.decoding = "sync"
   layer.src = still
-  box.append(gif, layer)
+  box.append(moving, layer)
+  return {box, layer}
+}
+const backUp = (still, moving) => {
+  const {box, layer} = coverWith(still, moving), start = performance.now()
   // Whichever comes first: phones can be slow to say a GIF is "decoded" long after it can play
   new Promise(resolve => {
-    if (gif.complete) resolve()
-    gif.addEventListener("load", resolve, {once: true})
-    gif.decode().then(resolve, () => {})
+    if (moving.complete) resolve()
+    moving.addEventListener("load", resolve, {once: true})
+    moving.decode().then(resolve, () => {})
   }).then(() => {
     if (performance.now() - start < 120) return layer.remove()  // ready before anything showed
     layer.style.opacity = 0
@@ -135,10 +238,10 @@ let pictureReady = null  // the wait for the video or full picture, shared if yo
 
 // Arriving on a project: the image grows into place and holds until the video or picture behind it is ready
 const openProject = (transition, kept) => {
-  const title = document.querySelector(".project-title h1"), hero = document.querySelector("#opening")
+  const title = document.querySelector(".project-title h1"), hero = asPicture(document.querySelector("#opening"))
   if (!title || !hero) return transition.skipTransition()
   // Start the picture on a whole pixel, so its top edge is drawn the same way before and after the fade
-  const frame = hero.parentElement, top = frame.getBoundingClientRect().top + scrollY
+  const frame = hero.closest(".video"), top = frame.getBoundingClientRect().top + scrollY
   frame.style.position = "relative"
   frame.style.top = Math.round(top) - top + "px"
   if (!title.querySelector("span")) {
@@ -147,12 +250,14 @@ const openProject = (transition, kept) => {
     span.append(...title.childNodes)
     title.append(span)
   }
-  const picture = new URL("../" + projectImages[here], location.href).href
+  const picture = new URL("../" + fileOf(here), location.href).href
   const centered = note.take("centered") === "yes"
   root.classList.toggle("centered", centered)
   root.classList.toggle("from-grid", note.take("grid") === "yes")
-  root.classList.toggle("gif", picture.endsWith(".gif"))
-  const still = note.take("still")
+  const still = note.take("still"), moment = Number(note.take("moment"))
+  const held = !!(still && moment && !clipsBlocked && picture.endsWith(".mp4"))
+  root.classList.toggle("held", held)
+  root.classList.toggle("gif", !held && isMoving(picture))
 
   // The page opens on this very file, so nothing needs to cover it
   const backup = centered && still
@@ -167,27 +272,41 @@ const openProject = (transition, kept) => {
 
   // Coming back quickly can find the last cover still here, and two would cancel the move
   document.querySelectorAll(".cover").forEach(old => old.remove())
-  const image = new Image()
+  const image = pictureOf(here)
   image.className = "cover"
-  image.alt = ""
   image.decoding = "sync"
-  image.src = picture
-  const cover = backup && !image.complete ? backUp(still, image) : image
-  if (cover === image) fillWith(still, image)
-  root.classList.toggle("unready", !image.complete)
+  fill(image, picture)
+  let cover = image, swapped = null
+  if (held) {
+    // The exact frame you tapped makes the move, and the clip takes over from it in one clean cut, however long it takes to
+    // load. Fading between the two would show double wherever they're a frame apart. If it's very late, the frame stays.
+    const {box, layer} = coverWith(still, image)
+    swapped = new Promise(resolve => {
+      holdAt(image, moment, 40, () => {
+        layer.remove()
+        root.classList.add("matched")
+        resolve()
+      })
+      setTimeout(resolve, 3000)
+    })
+    cover = box
+  } else if (backup && !image.complete) cover = backUp(still, image)
+  else fillWith(still, image)
+  root.classList.toggle("unready", !held && !image.complete)
   if (centered && cover === image && !image.complete) {
     // Still downloading: stay clear until it's ready, then fade in, so it never shows as a broken image
     cover.style.cssText = "opacity:0;transition-duration:.25s"
     image.decode().then(() => { cover.style.opacity = 1; setTimeout(() => { cover.style.transitionDuration = "" }, 300) }).catch(() => {})
   }
-  if (hero.matches("img")) {
+  if (isPicture(hero)) {
     cover.style.height = hero.getBoundingClientRect().height + "px"
-    hero.after(cover)
+    frame.append(cover)
   } else hero.append(cover)
   root.classList.add("opening")
   settle(transition)
 
-  // Two sizes of the same GIF: the big one first appears just as the small one starts over, so they stay in step
+  // Two sizes of the same clip: before the big one appears it catches up with the small one, so they stay in step.
+  // GIFs can't be moved along, so there the big one first appears just as the small one starts over.
   const loop = gifLoops[here]
   let began = null
   if (kept) hero.style.visibility = ""
@@ -198,6 +317,12 @@ const openProject = (transition, kept) => {
   const inStep = () => new Promise(resolve => {
     if (!loop || kept) return resolve()
     const show = () => { hero.style.visibility = ""; setTimeout(resolve, 200) }
+    if (!hero.gif && !image.gif) {
+      hero.addEventListener("seeked", show, {once: true})
+      setTimeout(show, 600)
+      hero.currentTime = (image.currentTime + 0.03) % hero.duration || 0
+      return
+    }
     if (began === null) return show()
     setTimeout(() => requestAnimationFrame(show), loop - (performance.now() - began) % loop)
   })
@@ -210,7 +335,7 @@ const openProject = (transition, kept) => {
     setTimeout(resolve, 7000)
   })
   const finished = transition.finished.catch(() => {}).then(() => root.classList.remove("opening"))
-  Promise.all([ready, finished]).then(inStep).then(() => {
+  Promise.all([ready, finished, swapped]).then(inStep).then(() => {
     cover.style.transitionDuration = ""
     cover.style.opacity = 0
     setTimeout(() => cover.remove(), 900)
@@ -227,16 +352,15 @@ const clearLate = () => {
 }
 const openLate = from => {
   clearLate()
-  let still = ""
-  try { still = sessionStorage.getItem("still") } catch (error) {}
+  const still = note.get("still")
   const turn = lateOpening
   root.classList.add("late")
   if (from) {
-    const picture = new Image()
+    const frame = still && Number(note.get("moment"))  // a clip stands still on the frame you tapped
+    const picture = frame ? new Image() : pictureOf(here)
     picture.className = "stand-in"
-    picture.alt = ""
     picture.decoding = "sync"
-    picture.src = new URL("../" + projectImages[here], location.href).href
+    frame ? picture.src = still : fill(picture, new URL("../" + fileOf(here), location.href).href)
     fillWith(still, picture)
     picture.style.cssText += `;left:${from[0]}px;top:${from[1]}px;width:${from[2]}px;height:${from[3]}px`
     root.append(picture)
@@ -285,6 +409,8 @@ const closeProject = (transition, project) => {
     hold()
   }
   current = transition
+  const clip = link.querySelector(".clip"), moment = Number(note.take("moment"))
+  if (clip) holdAt(clip, moment, 900)
   root.classList.add("closing")
   root.classList.toggle("from-grid", here === "work")
   nameLink(link)
@@ -298,20 +424,22 @@ const closeProject = (transition, project) => {
 // In the grid the picture is already there, so that's what grows. Its title fades with
 // everything else. The hover outline clears first.
 const nameCard = card => {
-  const picture = card.querySelector("img")
+  const picture = card.querySelector("img, .clip")
   card.getAnimations({subtree: true}).forEach(animation => animation.cancel())
-  card.querySelectorAll("img, h2, p").forEach(part => { part.style.opacity = "" })
+  card.querySelectorAll("img, .clip, h2, p").forEach(part => { part.style.opacity = "" })
+  picture.parentElement.classList.toggle("opens", picture.matches(".clip"))
   picture.style.transition = "none"
   picture.style.outline = "0px solid rgba(91, 114, 226, 0)"  // not "none", which turns it white on its way back
   picture.style.viewTransitionName = "shot"
 }
 const unnameCard = card => {
-  const picture = card.querySelector("img")
+  const picture = card.querySelector("img, .clip")
+  picture.parentElement.classList.remove("opens")
   picture.style.viewTransitionName = picture.style.transition = picture.style.outline = ""
 }
 const isNamed = link => {
   const card = link.closest(".project")
-  return !!(card ? card.querySelector("img") : link).style.viewTransitionName
+  return !!(card ? card.querySelector("img, .clip") : link).style.viewTransitionName
 }
 
 const nameLink = link => {
@@ -332,7 +460,7 @@ const nameLink = link => {
     holder.style.viewTransitionName = "shot"
     return
   }
-  if (!thumb.src) thumb.src = projectImages[link.getAttribute("href").replace("/", "")]
+  if (!thumb.src && !thumb.gif) fill(thumb, fileOf(projectOf(link)))
   thumb.style.cssText += ";transition:none;opacity:1;clip-path:none;transform:none"
   thumb.style.viewTransitionName = "shot"
 }
@@ -365,7 +493,10 @@ const leaveFor = (link, project) => {
   const centered = root.classList.contains("centered")
   note.set("centered", centered ? "yes" : "")
   // Where the picture is on screen, in case the project has to pick up the move late
-  const picture = (link.closest(".project") || link).querySelector("img"), box = picture && !centered && picture.getBoundingClientRect()
+  const picture = (link.closest(".project") || link).querySelector("img, .clip"), box = picture && !centered && picture.getBoundingClientRect()
+  // A clip stops the moment it's tapped. Phones are slow to say exactly where a playing one is, and by the time the page
+  // changes they know.
+  if (box && picture.pause) picture.pause()
   note.set("still", box ? stillOf(picture) : centered ? stillOf(stills[project]) : "")
   note.set("from", box ? JSON.stringify([box.left, box.top, box.width, box.height]) : "")
 }
@@ -394,15 +525,26 @@ if (canOpen) {
   })
   window.addEventListener("pageswap", event => {
     if (event.viewTransition) event.viewTransition.ready.catch(() => {})
-    if (isList) return goForward(event)
+    if (isList) {
+      goForward(event)
+      // The frame a tapped clip stopped on goes along too
+      const clip = [...document.querySelectorAll(".clip")].find(clip => clip.style.viewTransitionName)
+      if (!clip || clip.gif) return note.set("moment", "")
+      clip.pause()
+      note.set("moment", clip.currentTime)
+      return note.set("still", stillOf(clip))
+    }
     if (!projectImages[here]) return
     note.set("closing", here)
+    const shown = document.querySelector("video.cover, .cover video") || document.querySelector("video#opening")
+    if (shown) shown.pause()
+    note.set("moment", shown && !shown.gif ? shown.currentTime : "")
     const hero = document.querySelector("#opening"), title = document.querySelector(".project-title h1")
     if (!hero || !title) return
     if (!title.querySelector("span")) title.innerHTML = `<span style="display:inline-block">${title.innerHTML}</span>`
     // If the opening move is still playing, let go of it first. A picture still covering the page is the one that shrinks.
     root.classList.remove("opening", "exact", "centered", "from-grid")
-    root.classList.toggle("covered", hero.matches("img") && !!document.querySelector(".cover"))
+    root.classList.toggle("covered", isPicture(hero) && !!document.querySelector(".cover"))
     const box = hero.getBoundingClientRect()
     if (box.bottom > 80 && box.top < innerHeight) root.classList.add("closing")
   })
@@ -420,7 +562,7 @@ if (canOpen) {
     openedFrom = cameFrom = null
     current = null
     leaving = false
-    root.classList.remove("closing", "opening", "exact", "from-grid", "covered", "unready", "gif")
+    root.classList.remove("closing", "opening", "exact", "from-grid", "covered", "unready", "gif", "held", "matched")
     tidy()
     const late = opening && projectImages[here] && !document.querySelector("#opening")
     if (!event.viewTransition) {

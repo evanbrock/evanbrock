@@ -3,10 +3,10 @@
 /* SMALL IMAGES BESIDE THE TITLES */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const list = document.querySelector(".work-list"), thumbs = list ? [...list.querySelectorAll(".thumb img")] : []
+  const list = document.querySelector(".work-list"), thumbs = list ? [...list.querySelectorAll(".thumb > *")].map(asPicture) : []
   if (!thumbs.length) return
-  const picture = thumb => projectImages[thumb.closest("a").getAttribute("href").replace("/", "")]
-  const load = thumb => { if (!thumb.src) thumb.src = picture(thumb) }
+  const picture = thumb => fileOf(projectOf(thumb.closest("a")))
+  const load = thumb => { if (!thumb.src && !thumb.gif) fill(thumb, picture(thumb)) }
 
   if ("IntersectionObserver" in window && (innerWidth < 1100 || !window.matchMedia("(hover: hover)").matches)) {
     const close = new IntersectionObserver(entries => {
@@ -17,13 +17,13 @@ document.addEventListener("DOMContentLoaded", () => {
     close.observe(list)
   }
 
-  // Fetched as the list gets close, one at a time with the GIFs last, and only where there's a mouse
+  // Fetched as the list gets close, one at a time with the moving ones last, and only where there's a mouse
   if (window.matchMedia("(any-hover: hover)").matches && "IntersectionObserver" in window) {
     const near = new IntersectionObserver(async entries => {
       if (!entries.some(entry => entry.isIntersecting)) return
       near.disconnect()
-      const isGif = thumb => picture(thumb).endsWith(".gif")
-      for (const thumb of [...thumbs].sort((a, b) => isGif(a) - isGif(b))) {
+      const moves = thumb => isMoving(picture(thumb))
+      for (const thumb of [...thumbs].sort((a, b) => moves(a) - moves(b))) {
         load(thumb)
         if (!thumb.complete) await new Promise(resolve => { thumb.onload = thumb.onerror = resolve })
       }
@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // A short wait, so crossing the space between titles doesn't blink
     link.addEventListener("pointerleave", () => { clearTimeout(leaving); leaving = setTimeout(setActive, 90) })
     // Phones: start fetching the image the moment a title is touched
-    link.addEventListener("touchstart", () => { new Image().src = picture(thumb) }, {passive: true, once: true})
+    link.addEventListener("touchstart", () => { isMoving(picture(thumb)) ? fetch(picture(thumb)).catch(() => {}) : new Image().src = picture(thumb) }, {passive: true, once: true})
   })
 })
 

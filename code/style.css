@@ -44,9 +44,28 @@ table {
   border-spacing: 0;
 }
 
-img, iframe {
+img, iframe, video:where(.clip) {
   vertical-align: bottom;
   max-width: 100%;
+}
+
+/* The wrapper that offers a lighter file takes up no space of its own */
+picture {
+  display: contents;
+}
+picture source {
+  display: none;
+}
+
+/* A silent, looping video in place of a GIF. MP4 and AVIF files need even sizes, so some have one spare row or column at
+   the bottom or right. Their true shape is set on the page, and this keeps the spare part out of sight. Everything else
+   is cropped from its middle, so a picture sits the same way in the grid, mid-move and on its page. */
+video:where(.clip) {
+  object-fit: cover;
+}
+:is(img, video)[style*="aspect-ratio"] {
+  object-fit: cover;
+  object-position: top left;
 }
 
 input, textarea, select {
@@ -377,7 +396,7 @@ h3 .red {
 }
 
 .arriving:has(.work-grid) .work :is(h1, p),
-.arriving:has(.work-grid) .project :is(img, h2, p),
+.arriving:has(.work-grid) .project :is(img, video:where(.clip), h2, p),
 .arriving:has(.work-grid) .work-list li a,
 .arriving:has(.work-grid) .details p,
 .arriving:has(.work-grid) footer > * {
@@ -393,7 +412,7 @@ h3 .red {
 
 .arriving:has(.arrives) .project-title h2,
 .arriving:has(.arrives) .project-details :is(ul, p, blockquote),
-.arriving:has(.arrives) .work-list :is(h2, img, .video_additional, .more),
+.arriving:has(.arrives) .work-list :is(h2, img, .clip, .video_additional, .more),
 .arriving.direct:has(.arrives) :is(.project-title h1, #opening),
 .arriving:has(.arrives) .details p,
 .arriving:has(.arrives) footer > * {
@@ -456,7 +475,7 @@ h2, .bio h1 {
   transition: color 0s ease;
 }
 
-.work-list a img {
+.work-list a :is(img, video:where(.clip)) {
   opacity: 0;
   position: fixed;
   transform: translate(-50%, -50%);
@@ -465,7 +484,7 @@ h2, .bio h1 {
   z-index: -1;
 } 
 
-.work-list a:hover img{
+.work-list a:hover :is(img, video:where(.clip)) {
   opacity: 1;
 }
 
@@ -525,15 +544,35 @@ h2, .bio h1 {
   margin-bottom: 80px;
 }
 
-.project img {
+.project :is(img, .frame) {
   margin-bottom: 20px;
+}
+
+/* The blue border on hover. iPhones and Safari play videos above everything else drawn in the same place, so a video
+   sits in a frame, and its border is a layer of its own on top. */
+.frame {
+  display: block;
+  position: relative;
+}
+.frame video {
+  display: block;
+}
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.project img, .frame::after {
   outline: 0px solid rgba(91, 114, 226, 0);
   transition: outline 0.3s ease, outline-offset 0.3s ease;
 }
-
-.project img:hover {
+.project img:hover, .frame:hover::after {
   outline: 10px solid rgba(91, 114, 226, 1);
   outline-offset: -10px;
+}
+.frame.opens::after {  /* on its way into the project */
+  display: none;
 }
 
 .project h2 {
@@ -831,7 +870,7 @@ h2, .bio h1 {
   text-transform: none;
 }
 
-.work-list img {
+.work-list :is(img, video:where(.clip)) {
   padding-bottom: 80px;
   padding-right: 40px;
   padding-left: 40px;
@@ -848,7 +887,7 @@ h2, .bio h1 {
   --side: 40px;
 }
 
-.work-list img[width] {
+.work-list :is(img, video:where(.clip))[width] {
   box-sizing: content-box;
   max-width: calc(100% - 2 * var(--side));
   height: auto;
@@ -918,7 +957,7 @@ h2, .bio h1 {
     width: 80%;
   }
 
-  .work-list img {
+  .work-list :is(img, video:where(.clip)) {
     padding-bottom: 40px;
     padding-right: 20px;
     padding-left: 20px;
@@ -992,7 +1031,7 @@ h2, .bio h1 {
     padding-left: 30px;
   }
 
-  .work-list img {
+  .work-list :is(img, video:where(.clip)) {
     padding-bottom: 30px;
     padding-right: 15px;
     padding-left: 15px;
@@ -1091,7 +1130,7 @@ h2, .bio h1 {
     line-height: 42px;
   }
 
-  .work-list img {
+  .work-list :is(img, video:where(.clip)) {
     padding-right: 0px;
     padding-left: 0px;
   }
@@ -1393,8 +1432,8 @@ h2, .bio h1 {
 }
 .video { position: relative; }
 #opening { max-width: 100%; }
-img#opening { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
-.project img { aspect-ratio: 16/9; object-fit: cover; }
+:is(img, video:where(.clip))#opening { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.project :is(img, video:where(.clip)) { aspect-ratio: 16/9; object-fit: cover; }
 .cover { position: absolute; left: 0; top: 0; width: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .8s ease; }
 .opening .project-title h1 span, .closing .project-title h1 span { view-transition-name: title; }
 .opening .video #opening { visibility: hidden; }
@@ -1407,7 +1446,9 @@ div#opening .cover { height: 100%; visibility: visible; }
 .closing.covered .video #opening { view-transition-name: none; }
 .closing.covered .cover { view-transition-name: shot; }
 div.cover { overflow: hidden; }
-div.cover img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+div.cover :is(img, video) { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+/* iPhones round a video's edges in, so over a Vimeo player it runs half a pixel past its frame, or a bright line shows */
+div#opening div.cover video { left: -.5px; top: -.5px; width: calc(100% + 1px); height: calc(100% + 1px); max-width: none; }
 div.cover .still { transition: opacity .3s ease; }
 .late body > :not(.moon) { visibility: hidden; }
 .stand-in { position: fixed; object-fit: cover; pointer-events: none; z-index: 5; view-transition-name: shot; }
@@ -1425,6 +1466,9 @@ div.cover .still { transition: opacity .3s ease; }
 .opening.unready::view-transition-old(shot) { animation: none; }
 /* GIFs often start on a dark frame, so the frame you tapped stays on top until the picture has landed */
 .from-grid.gif.opening::view-transition-old(shot), .from-grid.unready.opening::view-transition-old(shot) { z-index: 1; animation: vt-out .3s ease .65s both; }
+/* A clip you tapped stays on its frame until the new one has reached it, then there's one clean cut */
+.held.opening::view-transition-old(shot) { z-index: 1; animation: none; }
+.held.matched.opening::view-transition-old(shot) { opacity: 0; }
 .closing::view-transition-new(shot) { animation: vt-in .01s linear .5s both; }
 .closing::view-transition-old(shot) { z-index: 1; animation: vt-out .4s ease .5s both; }
 ::view-transition-old(title), ::view-transition-new(title) { width: 100%; height: 100%; animation-duration: .6s; animation-delay: .2s; }
@@ -1443,13 +1487,13 @@ div.cover .still { transition: opacity .3s ease; }
 
 /* A small image beside each homepage title, as tall as the capitals, without moving the title */
 .thumb { display: inline-block; position: relative; width: 0; height: 0; }
-.work-list a .thumb img, .work-list a:hover .thumb img {
+.work-list a .thumb :is(img, video:where(.clip)), .work-list a:hover .thumb :is(img, video:where(.clip)) {
   position: absolute; left: .19em; bottom: 0; z-index: auto; padding: 0; max-width: none;
   height: .715em; width: auto; aspect-ratio: 16/9; object-fit: cover; pointer-events: none;
   opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-.12em);
   transition: opacity .25s ease, clip-path 0s .25s, transform 0s .25s;
 }
-.work-list li.on .thumb img, .work-list li.on a:hover .thumb img {
+.work-list li.on .thumb :is(img, video:where(.clip)), .work-list li.on a:hover .thumb :is(img, video:where(.clip)) {
   opacity: 1; clip-path: inset(0); transform: none;
   transition: opacity .2s ease, clip-path .6s cubic-bezier(.19,1,.22,1), transform .6s cubic-bezier(.19,1,.22,1);
 }
@@ -1457,8 +1501,8 @@ div.cover .still { transition: opacity .3s ease; }
 /* Phones: the image starts as a speck in the middle of the title, behind the words, and folds back into it */
 .work-list li { position: relative; }
 .work-list a .thumb.center { position: absolute; left: 0; top: 0; width: 16px; height: 9px; }
-.work-list a .thumb.center img { visibility: hidden; }
-@media (hover: none) { .work-list a .thumb img { display: none !important; } }
+.work-list a .thumb.center :is(img, video:where(.clip)) { visibility: hidden; }
+@media (hover: none) { .work-list a .thumb :is(img, video:where(.clip)) { display: none !important; } }
 .centered.opening::view-transition-old(shot), .centered.closing::view-transition-new(shot) { animation: none; opacity: 0; }
 .centered.opening::view-transition-new(shot) { animation: vt-in .25s ease .1s both; }
 .centered.closing::view-transition-old(shot) { animation: vt-out .25s ease .45s both; }

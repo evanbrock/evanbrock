@@ -7,10 +7,13 @@
 document.addEventListener("DOMContentLoaded", () => {
   if (!("IntersectionObserver" in window)) return
   const near = new IntersectionObserver(entries => entries.filter(entry => entry.isIntersecting).forEach(({target}) => {
-    target.loading = "eager"
+    if (target.matches(".clip")) {
+      target.preload = "auto"
+      clipsBlocked ? useGif(target) : target.load()
+    } else target.loading = "eager"
     near.unobserve(target)
   }), {rootMargin: "250% 0px"})
-  document.querySelectorAll(".work-list [loading=lazy]").forEach(element => near.observe(element))
+  document.querySelectorAll(".work-list :is([loading=lazy], .clip)").forEach(element => near.observe(element))
 })
 
 // Clicked from a list, the opening picture leads and the page follows it: the line under the title rises, then the
@@ -33,8 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const line = document.querySelector(".project-title h2"), hero = document.querySelector("#opening")
   const heads = [title, line, ...page.querySelectorAll(".work-list h2")]
-  const pictures = [...(hero.matches("img") ? [hero] : []), ...page.querySelectorAll(".work-list img")]
-  const following = [line, ...page.querySelectorAll(".project-details nav ul, .project-details p, .project-details blockquote, .work-list h2, .work-list img, .video_additional, .more")]
+  const pictures = [...(isPicture(hero) ? [hero] : []), ...page.querySelectorAll(".work-list :is(img, .clip)")]
+  const following = [line, ...page.querySelectorAll(".project-details nav ul, .project-details p, .project-details blockquote, .work-list h2, .work-list :is(img, .clip), .video_additional, .more")]
   const all = [title, line, hero, ...following.slice(1)]
   const words = new Map(heads.map(head => [head, head.innerHTML]))
   let running = [], late = new Set(), next = -Infinity, lastPicture = null, visit = 0, elements = clickedIn ? following : all
@@ -90,7 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // A picture peeking in at the bottom of the screen counts as in view, so there's never an empty space waiting for a scroll
-  const isBig = element => element === hero || element.matches("img, .video_additional")
+  const isBig = element => element === hero || element.matches("img, .clip, .video_additional")
   const watch = () => watchFor(elements, 8, play, show, () => false, element => isBig(element) ? 0.12 : 0.3, true, element => isBig(element) ? 0.03 : 0.5)
   let arrivals = watch()
   listBusy = () => arrivals.lining() || performance.now() < next + 100
