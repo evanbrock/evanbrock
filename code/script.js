@@ -301,7 +301,11 @@ const openProject = (transition, kept) => {
   if (isPicture(hero)) {
     cover.style.height = hero.getBoundingClientRect().height + "px"
     frame.append(cover)
-  } else hero.append(cover)
+  } else {
+    // The player stays clear until it's ready, then fades in on top, so it can never peek out from behind the cover
+    hero.append(cover)
+    hero.classList.add("waiting")
+  }
   root.classList.add("opening")
   settle(transition)
 
@@ -337,7 +341,8 @@ const openProject = (transition, kept) => {
   const finished = transition.finished.catch(() => {}).then(() => root.classList.remove("opening"))
   Promise.all([ready, finished, swapped]).then(inStep).then(() => {
     cover.style.transitionDuration = ""
-    cover.style.opacity = 0
+    if (isPicture(hero)) cover.style.opacity = 0
+    hero.classList.remove("waiting")
     setTimeout(() => cover.remove(), 900)
   })
 }
@@ -523,7 +528,24 @@ if (canOpen) {
     if (!projectImages[project]) return
     leaveFor(link, project)
   })
+  // Leaving stops any picture that's still downloading, and Safari shows those as broken. Hide them on the way out, and
+  // ask for them again if the page comes back.
+  const unfinished = () => [...document.querySelectorAll("img[src]")].filter(picture => !picture.complete || !picture.naturalWidth)
+  const stopped = new Set()
+  window.addEventListener("pageshow", () => {
+    stopped.forEach(picture => {
+      const show = () => { picture.style.visibility = "" }
+      if (picture.complete && picture.naturalWidth) return show()
+      picture.addEventListener("load", show, {once: true})
+      if (picture.complete) picture.src = picture.src
+    })
+    stopped.clear()
+  })
   window.addEventListener("pageswap", event => {
+    unfinished().forEach(picture => {
+      picture.style.visibility = "hidden"
+      stopped.add(picture)
+    })
     if (event.viewTransition) event.viewTransition.ready.catch(() => {})
     if (isList) {
       goForward(event)

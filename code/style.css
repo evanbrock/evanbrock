@@ -1434,12 +1434,16 @@ h2, .bio h1 {
 #opening { max-width: 100%; }
 :is(img, video:where(.clip))#opening { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
 .project :is(img, video:where(.clip)) { aspect-ratio: 16/9; object-fit: cover; }
+/* Each picture holds its space from the start, so the list never shifts as they load */
+.project :is(picture, a > img) { display: block; width: 100%; aspect-ratio: 16/9; margin-bottom: 20px; }
+.project picture img { display: block; width: 100%; height: 100%; margin: 0; }
 .cover { position: absolute; left: 0; top: 0; width: 100%; object-fit: cover; pointer-events: none; z-index: 1; transition: opacity .8s ease; }
 .opening .project-title h1 span, .closing .project-title h1 span { view-transition-name: title; }
 .opening .video #opening { visibility: hidden; }
 /* The video and the picture over it share one frame, and the video fills Vimeo's hairline gap at its edges */
 div#opening { overflow: hidden; }
-div#opening iframe { left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); max-width: none; }
+div#opening iframe { left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); max-width: none; z-index: 2; transition: opacity .8s ease; }
+div#opening.waiting iframe { opacity: 0; transition: none; }
 div#opening .cover { height: 100%; visibility: visible; }
 .exact .video #opening { visibility: visible; }
 .opening .cover, .exact .video #opening, .closing .video #opening { view-transition-name: shot; }
@@ -1447,8 +1451,6 @@ div#opening .cover { height: 100%; visibility: visible; }
 .closing.covered .cover { view-transition-name: shot; }
 div.cover { overflow: hidden; }
 div.cover :is(img, video) { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
-/* iPhones round a video's edges in, so over a Vimeo player it runs half a pixel past its frame, or a bright line shows */
-div#opening div.cover video { left: -.5px; top: -.5px; width: calc(100% + 1px); height: calc(100% + 1px); max-width: none; }
 div.cover .still { transition: opacity .3s ease; }
 .late body > :not(.moon) { visibility: hidden; }
 .stand-in { position: fixed; object-fit: cover; pointer-events: none; z-index: 5; view-transition-name: shot; }
